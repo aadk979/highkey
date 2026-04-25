@@ -1,0 +1,84 @@
+{
+  "id": "ADMIN_COLLECTION_LOCATIONS_ID_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/collection-locations/{id}",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/collectionLocation.controller.js",
+    "handlerFunction": "getById",
+    "serviceFiles": ["src/services/collectionLocation.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get collection location by ID.",
+  "description": "Retrieves the details of a single collection location by its ID.",
+  "howItWorks": [
+    "Extracts ID from path.",
+    "Calls collectionLocationService.getById.",
+    "Returns the location object."
+  ],
+  "tags": ["admin", "collection-locations"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      { "name": "id", "type": "string", "required": true, "description": "Location UUID." }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "name": "string",
+        "address": "string"
+      }
+    },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["CollectionLocation"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    { "statusCode": 404, "condition": "Location not found", "source": "service inference" }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

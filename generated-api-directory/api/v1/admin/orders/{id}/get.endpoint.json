@@ -1,0 +1,43 @@
+{
+  "id": "ADMIN_ORDERS_ID_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/orders/{id}",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "getById",
+    "serviceFiles": ["src/services/order.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get order by ID (Admin).",
+  "description": "Retrieves the full details of a specific order, including items, customer details, and fulfillment information.",
+  "howItWorks": [
+    "Extracts ID from path.",
+    "Calls orderService.getById.",
+    "Returns the order object."
+  ],
+  "tags": ["admin", "orders"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string", "status": "string", "totalCents": "number" } },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": { "database": ["Order", "OrderItem"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 404, "condition": "Order not found", "source": "service" } ],
+  "securityNotes": [],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": [] },
+  "inferenceNotes": []
+}

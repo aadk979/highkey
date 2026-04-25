@@ -1,0 +1,103 @@
+{
+  "id": "ADMIN_PRODUCTS_ID_STOCK_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/products/{id}/stock",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "adjustStock",
+    "serviceFiles": ["src/services/stock.service.js"],
+    "validatorFiles": ["src/validators/product.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Adjust product stock.",
+  "description": "Increases or decreases the available stock for a product using an atomic operation.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Validates the delta payload.",
+    "Calls stockService.adjustStock to perform an atomic increment/decrement on the stock table.",
+    "Generates an audit log for the action.",
+    "Returns the updated product stock details."
+  ],
+  "tags": ["admin", "products", "stock"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      {
+        "name": "id",
+        "type": "string",
+        "required": true,
+        "description": "The unique UUID of the product."
+      }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "delta": "number int"
+      },
+      "schemaSource": "adjustStockSchema in src/validators/product.validator.js",
+      "notes": ["Delta can be positive (add stock) or negative (remove stock)."]
+    },
+    "examples": [
+      {
+        "name": "Add 5 units",
+        "pathParams": { "id": "uuid" },
+        "queryParams": {},
+        "headers": {},
+        "body": { "delta": 5 }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": { "id": "string", "availableStock": "number" }
+    },
+    "errorStatusCodes": [400, 401, 404, 409, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [
+    "Updates Stock record atomically.",
+    "Creates AuditLog record."
+  ],
+  "dependencies": {
+    "database": ["Stock", "AuditLog"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    { "statusCode": 404, "condition": "Product stock not found", "source": "stockService" },
+    { "statusCode": 409, "condition": "Insufficient stock (delta makes stock < 0)", "source": "stockService" }
+  ],
+  "securityNotes": [
+    "SEC-001: Uses atomic DB operations to prevent race conditions during high-volume checkout."
+  ],
+  "observability": {
+    "auditLogged": true,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

@@ -1,0 +1,141 @@
+{
+  "id": "ADMIN_PRODUCTS_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/products",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "create",
+    "serviceFiles": ["src/services/product.service.js"],
+    "validatorFiles": ["src/validators/product.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Create a new product.",
+  "description": "Allows an administrator to create a new product in the catalog.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Validates the incoming payload against createProductSchema.",
+    "Calls productService.create.",
+    "Creates a new Product record in the database.",
+    "Creates an initial Stock record for the product if availableStock is provided.",
+    "Generates an audit log for the action.",
+    "Returns the created product."
+  ],
+  "tags": ["admin", "products"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token in the Authorization header."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [
+      {
+        "name": "Authorization",
+        "type": "string",
+        "required": true,
+        "description": "Bearer <token>"
+      }
+    ],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "name": "string (1-255)",
+        "slug": "string (1-255)",
+        "description": "string optional",
+        "productType": "string enum (base, accessory)",
+        "isCustomizable": "boolean default false",
+        "basePriceCents": "number int min 0",
+        "currencyCode": "string length 3 default SGD",
+        "imageIds": "array of strings default []",
+        "isActive": "boolean default true",
+        "availableStock": "number int min 0 default 0"
+      },
+      "schemaSource": "createProductSchema in src/validators/product.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {
+          "Authorization": "Bearer eyJhb..."
+        },
+        "body": {
+          "name": "New Mechanical Keyboard",
+          "slug": "new-mech-keyboard",
+          "productType": "base",
+          "basePriceCents": 19900,
+          "availableStock": 10
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [201],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "name": "string",
+        "slug": "string",
+        "basePriceCents": "number"
+      }
+    },
+    "errorStatusCodes": [400, 401, 409, 422, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 201,
+        "body": {
+          "id": "uuid",
+          "name": "New Mechanical Keyboard",
+          "slug": "new-mech-keyboard",
+          "basePriceCents": 19900
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Creates a new Product record in the database.",
+    "Creates an AuditLog record indicating who created the product."
+  ],
+  "dependencies": {
+    "database": ["Product", "AuditLog"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 409,
+      "condition": "Product slug already exists",
+      "source": "productService"
+    }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": true,
+    "requestIdUsed": true,
+    "notes": ["Passes accountId, requestId, ipAddress, userAgent for audit logging."]
+  },
+  "inferenceNotes": [
+    "Exact shape of created product is inferred from typical service returns."
+  ]
+}

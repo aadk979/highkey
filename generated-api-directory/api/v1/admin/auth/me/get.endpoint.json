@@ -1,0 +1,120 @@
+{
+  "id": "ADMIN_AUTH_ME_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/auth/me",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/auth.controller.js",
+    "handlerFunction": "me",
+    "serviceFiles": ["src/services/auth.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get current admin profile.",
+  "description": "Retrieves the profile information for the currently authenticated administrator.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Extracts the admin ID from the verified token.",
+    "Calls authService.getProfile to fetch the admin details from the database.",
+    "Returns the profile data."
+  ],
+  "tags": ["admin", "auth"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token in the Authorization header."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Only returns data belonging to the authenticated token."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [
+      {
+        "name": "Authorization",
+        "type": "string",
+        "required": true,
+        "description": "Bearer <token>"
+      }
+    ],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {
+          "Authorization": "Bearer eyJhb..."
+        },
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "email": "string",
+        "name": "string",
+        "role": "string",
+        "isActive": "boolean"
+      }
+    },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "id": "uuid",
+          "email": "admin@highkey.com",
+          "name": "Admin User",
+          "role": "super_admin",
+          "isActive": true
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["AdminAccount"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 404,
+      "condition": "Admin account not found in database",
+      "source": "authService"
+    }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "Profile shape inferred from standard AdminAccount model projection."
+  ]
+}

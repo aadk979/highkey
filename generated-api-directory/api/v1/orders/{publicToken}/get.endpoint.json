@@ -1,0 +1,121 @@
+{
+  "id": "PUBLIC_ORDERS_TOKEN_GET",
+  "method": "GET",
+  "path": "/api/v1/orders/{publicToken}",
+  "source": {
+    "routeFile": "src/routes/public.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "getByPublicToken",
+    "serviceFiles": ["src/services/order.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": []
+  },
+  "summary": "Get order by public token.",
+  "description": "Retrieves the details of an order using its secure public token. Typically used for customer order status tracking.",
+  "howItWorks": [
+    "Extracts publicToken from the URL path.",
+    "Calls orderService.getByPublicToken to fetch the order from the database.",
+    "Returns the order object if found."
+  ],
+  "tags": ["orders", "public"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "The public token acts as a bearer capability for viewing the order."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Implicit authorization via possessing the unguessable public token."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Dedicated order lookup limiter (30 req/1min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      {
+        "name": "publicToken",
+        "type": "string",
+        "required": true,
+        "description": "The secure, unique public token assigned to the order upon creation."
+      }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {
+          "publicToken": "ord_tok_abc123"
+        },
+        "queryParams": {},
+        "headers": {},
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "publicToken": "string",
+        "status": "string",
+        "totalCents": "number",
+        "items": "array"
+      }
+    },
+    "errorStatusCodes": [404, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "id": "uuid",
+          "publicToken": "ord_tok_abc123",
+          "status": "received",
+          "totalCents": 15000,
+          "items": []
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Order"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 404,
+      "condition": "Order not found or invalid token",
+      "source": "service inference"
+    }
+  ],
+  "securityNotes": [
+    "Rate limited tightly (30 req/1min) to prevent brute-forcing or enumeration of public tokens (SEC-024)."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "Exact shape of returned order object is inferred based on standard e-commerce implementations."
+  ]
+}

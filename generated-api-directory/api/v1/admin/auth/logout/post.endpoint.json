@@ -1,0 +1,113 @@
+{
+  "id": "ADMIN_AUTH_LOGOUT_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/auth/logout",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/auth.controller.js",
+    "handlerFunction": "logout",
+    "serviceFiles": ["src/services/auth.service.js"],
+    "validatorFiles": ["src/validators/auth.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Admin account logout.",
+  "description": "Revokes the active session for the administrator by deleting the session record from the database.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Validates the incoming payload containing the sessionId.",
+    "Calls authService.logout.",
+    "Deletes the specified Session record, ensuring it belongs to the authenticated account.",
+    "Returns a success message."
+  ],
+  "tags": ["admin", "auth"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token in the Authorization header."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": true,
+    "details": "Requires ownership of the session being revoked (enforced by passing req.admin.sub to the service)."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [
+      {
+        "name": "Authorization",
+        "type": "string",
+        "required": true,
+        "description": "Bearer <token>"
+      }
+    ],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "sessionId": "string (uuid) optional"
+      },
+      "schemaSource": "logoutSchema in src/validators/auth.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {
+          "Authorization": "Bearer eyJhb..."
+        },
+        "body": {
+          "sessionId": "123e4567-e89b-12d3-a456-426614174000"
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "message": "string"
+      }
+    },
+    "errorStatusCodes": [401, 422, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "message": "Logged out"
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Deletes a Session record from the database."
+  ],
+  "dependencies": {
+    "database": ["Session"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [],
+  "securityNotes": [
+    "SEC-009: Ensures accountId matches the session owner before deletion."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

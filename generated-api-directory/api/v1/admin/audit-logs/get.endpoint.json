@@ -1,0 +1,59 @@
+{
+  "id": "ADMIN_AUDIT_LOGS_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/audit-logs",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/audit.controller.js",
+    "handlerFunction": "listAuditLogs",
+    "serviceFiles": ["src/models/auditLog.model.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/utils/pagination.js"]
+  },
+  "summary": "List all audit logs.",
+  "description": "Retrieves a paginated list of all system audit logs. Supports advanced filtering.",
+  "howItWorks": [
+    "Parses pagination query parameters.",
+    "Builds a dynamic Prisma query based on provided filters (actorType, entityType, accountId, orderId, action).",
+    "Calls auditLogModel.list.",
+    "Formats response using paginatedResponse."
+  ],
+  "tags": ["admin", "audit"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [],
+    "queryParams": [
+      { "name": "page", "type": "number", "required": false },
+      { "name": "limit", "type": "number", "required": false },
+      { "name": "actorType", "type": "string", "required": false },
+      { "name": "entityType", "type": "string", "required": false },
+      { "name": "accountId", "type": "string", "required": false },
+      { "name": "orderId", "type": "string", "required": false },
+      { "name": "action", "type": "string", "required": false }
+    ],
+    "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "data": ["array of audit log objects"],
+        "meta": { "total": "number", "page": "number", "limit": "number", "totalPages": "number" }
+      }
+    },
+    "errorStatusCodes": [401, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": { "database": ["AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [],
+  "securityNotes": [],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": [] },
+  "inferenceNotes": []
+}

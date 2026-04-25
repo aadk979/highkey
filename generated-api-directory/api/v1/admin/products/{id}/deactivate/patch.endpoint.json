@@ -1,0 +1,77 @@
+{
+  "id": "ADMIN_PRODUCTS_ID_DEACTIVATE_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/products/{id}/deactivate",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "deactivate",
+    "serviceFiles": ["src/services/product.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Deactivate product.",
+  "description": "Sets a product's status to inactive, hiding it from the public.",
+  "howItWorks": [
+    "Calls productService.setActive with false.",
+    "Updates the Product record in the database.",
+    "Generates an audit log."
+  ],
+  "tags": ["admin", "products"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      { "name": "id", "type": "string", "required": true, "description": "Product UUID." }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": { "id": "string", "isActive": "boolean" }
+    },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [
+    "Updates Product record (isActive = false).",
+    "Creates AuditLog record."
+  ],
+  "dependencies": {
+    "database": ["Product", "AuditLog"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    { "statusCode": 404, "condition": "Product not found", "source": "productService" }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": true,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

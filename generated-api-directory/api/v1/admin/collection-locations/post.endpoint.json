@@ -1,0 +1,90 @@
+{
+  "id": "ADMIN_COLLECTION_LOCATIONS_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/collection-locations",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/collectionLocation.controller.js",
+    "handlerFunction": "create",
+    "serviceFiles": ["src/services/collectionLocation.service.js"],
+    "validatorFiles": ["src/validators/collectionLocation.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Create collection location.",
+  "description": "Creates a new collection location for self-collection orders.",
+  "howItWorks": [
+    "Validates payload against createLocationSchema.",
+    "Calls collectionLocationService.create.",
+    "Creates the record in the database.",
+    "Generates an audit log."
+  ],
+  "tags": ["admin", "collection-locations"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "name": "string (1-255)",
+        "address": "string (min 1)",
+        "postalCode": "string (max 16) optional",
+        "instructions": "string optional",
+        "isActive": "boolean default true"
+      },
+      "schemaSource": "createLocationSchema in src/validators/collectionLocation.validator.js",
+      "notes": []
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [201],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "name": "string",
+        "address": "string"
+      }
+    },
+    "errorStatusCodes": [400, 401, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [
+    "Creates CollectionLocation record.",
+    "Creates AuditLog record."
+  ],
+  "dependencies": {
+    "database": ["CollectionLocation", "AuditLog"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": true,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

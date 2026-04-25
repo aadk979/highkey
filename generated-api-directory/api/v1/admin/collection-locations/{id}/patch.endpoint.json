@@ -1,0 +1,61 @@
+{
+  "id": "ADMIN_COLLECTION_LOCATIONS_ID_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/collection-locations/{id}",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/collectionLocation.controller.js",
+    "handlerFunction": "update",
+    "serviceFiles": ["src/services/collectionLocation.service.js"],
+    "validatorFiles": ["src/validators/collectionLocation.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Update collection location.",
+  "description": "Updates details of a specific collection location.",
+  "howItWorks": [
+    "Validates payload against updateLocationSchema.",
+    "Calls collectionLocationService.update.",
+    "Updates the database record.",
+    "Generates an audit log."
+  ],
+  "tags": ["admin", "collection-locations"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT access token." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "Available to all admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies (500 req/15min).", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true, "description": "Location UUID." }],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "name": "string optional",
+        "address": "string optional",
+        "postalCode": "string optional",
+        "instructions": "string optional",
+        "isActive": "boolean optional"
+      },
+      "schemaSource": "updateLocationSchema in src/validators/collectionLocation.validator.js",
+      "notes": []
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string", "name": "string", "address": "string" } },
+    "errorStatusCodes": [400, 401, 404, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [
+    "Updates CollectionLocation record.",
+    "Creates AuditLog record."
+  ],
+  "dependencies": { "database": ["CollectionLocation", "AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 404, "condition": "Location not found", "source": "service inference" } ],
+  "securityNotes": [],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}

@@ -1,0 +1,52 @@
+{
+  "id": "ADMIN_ORDERS_ID_STATUS_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/orders/{id}/status",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "updateStatus",
+    "serviceFiles": ["src/services/order.service.js"],
+    "validatorFiles": ["src/validators/order.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Update order status.",
+  "description": "Updates the fulfillment or processing status of an order.",
+  "howItWorks": [
+    "Validates payload against updateStatusSchema (SEC-007 prevents direct updates to cancelled/refunded/disputed).",
+    "Calls orderService.updateStatus.",
+    "Updates record in DB.",
+    "Generates audit log."
+  ],
+  "tags": ["admin", "orders"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "status": "string enum (received, preparing, shipped_out, delivered, collection_scheduled, collected)"
+      },
+      "schemaSource": "updateStatusSchema in src/validators/order.validator.js",
+      "notes": ["Cannot set to cancelled, refunded, or disputed here."]
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string", "status": "string" } },
+    "errorStatusCodes": [400, 401, 404, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Updates Order status", "Creates AuditLog record" ],
+  "dependencies": { "database": ["Order", "AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 404, "condition": "Order not found", "source": "service" } ],
+  "securityNotes": [ "SEC-007: Restricts manual status transitions to prevent financial state corruption." ],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}

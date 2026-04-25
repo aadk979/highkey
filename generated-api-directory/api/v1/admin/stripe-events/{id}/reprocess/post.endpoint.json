@@ -1,0 +1,46 @@
+{
+  "id": "ADMIN_STRIPE_EVENTS_ID_REPROCESS_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/stripe-events/{id}/reprocess",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/audit.controller.js",
+    "handlerFunction": "reprocessEvent",
+    "serviceFiles": ["src/services/stripeWebhook.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/role.middleware.js"]
+  },
+  "summary": "Reprocess Stripe event.",
+  "description": "Forces the system to re-evaluate and process a previously failed or ignored Stripe webhook event.",
+  "howItWorks": [
+    "Requires super_admin role.",
+    "Extracts event ID from path.",
+    "Calls stripeWebhookService.reprocessEvent.",
+    "Fetches the raw event payload from DB.",
+    "Passes it back through the webhook processing pipeline.",
+    "Generates an audit log."
+  ],
+  "tags": ["admin", "finance", "webhooks"],
+  "visibility": "admin",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": ["super_admin"], "permissions": [], "ownershipRequired": false, "details": "Only super_admin." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "message": "string", "status": "string" } },
+    "errorStatusCodes": [401, 403, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Mutates various tables based on event payload", "Creates AuditLog record" ],
+  "dependencies": { "database": ["StripeEvent", "Order", "Payment", "AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 403, "condition": "Missing super_admin role", "source": "role middleware" } ],
+  "securityNotes": [ "SEC-015: Passes admin metadata down to the webhook service for proper audit logging." ],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}

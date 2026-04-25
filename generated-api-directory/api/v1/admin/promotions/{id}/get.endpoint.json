@@ -1,0 +1,43 @@
+{
+  "id": "ADMIN_PROMOTIONS_ID_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/promotions/{id}",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/promotion.controller.js",
+    "handlerFunction": "getById",
+    "serviceFiles": ["src/services/promotion.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get promotion by ID.",
+  "description": "Retrieves the details of a single promotion.",
+  "howItWorks": [
+    "Extracts ID from path.",
+    "Calls promotionService.getById.",
+    "Returns the promotion object."
+  ],
+  "tags": ["admin", "promotions"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string" } },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": { "database": ["Promotion"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 404, "condition": "Promotion not found", "source": "service" } ],
+  "securityNotes": [],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": [] },
+  "inferenceNotes": []
+}

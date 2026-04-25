@@ -1,0 +1,132 @@
+{
+  "id": "PUBLIC_COLLECTION_LOCATIONS_GET",
+  "method": "GET",
+  "path": "/api/v1/collection-locations",
+  "source": {
+    "routeFile": "src/routes/public.routes.js",
+    "handlerFile": "src/controllers/collectionLocation.controller.js",
+    "handlerFunction": "listActive",
+    "serviceFiles": ["src/services/collectionLocation.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/utils/pagination.js"]
+  },
+  "summary": "List active collection locations.",
+  "description": "Retrieves a paginated list of active collection locations for public viewing during checkout.",
+  "howItWorks": [
+    "Parses pagination query parameters.",
+    "Calls collectionLocationService.listActive to fetch active locations from the database.",
+    "Formats the response using paginatedResponse utility."
+  ],
+  "tags": ["collection-locations", "public"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Publicly accessible."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [
+      {
+        "name": "page",
+        "type": "number",
+        "required": false,
+        "description": "Page number (inferred from pagination utility)."
+      },
+      {
+        "name": "limit",
+        "type": "number",
+        "required": false,
+        "description": "Items per page (inferred from pagination utility)."
+      }
+    ],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {
+          "page": 1,
+          "limit": 50
+        },
+        "headers": {},
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "data": ["array of collection location objects"],
+        "meta": {
+          "total": "number",
+          "page": "number",
+          "limit": "number",
+          "totalPages": "number"
+        }
+      }
+    },
+    "errorStatusCodes": [429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "data": [
+            {
+              "id": "uuid",
+              "name": "Main Store",
+              "address": "123 Orchard Rd",
+              "isActive": true
+            }
+          ],
+          "meta": {
+            "total": 1,
+            "page": 1,
+            "limit": 50,
+            "totalPages": 1
+          }
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["CollectionLocation"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "Response body structure inferred from paginatedResponse utility and standard REST conventions.",
+    "inferred: true for exact collection location object shape."
+  ]
+}

@@ -1,0 +1,424 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AdminRole {
+  admin
+  super_admin
+}
+
+enum FulfillmentMethod {
+  self_collect
+  delivery
+}
+
+enum OrderStatus {
+  received
+  preparing
+  shipped_out
+  delivered
+  collection_scheduled
+  collected
+  cancelled
+  refunded
+  disputed
+}
+
+enum PaymentStatus {
+  pending
+  requires_action
+  paid
+  failed
+  cancelled
+  partially_refunded
+  refunded
+  disputed
+  disputed_won
+  disputed_lost
+}
+
+enum PaymentProvider {
+  stripe
+}
+
+enum ProductType {
+  base
+  accessory
+}
+
+enum StripeMode {
+  test
+  live
+}
+
+enum StripeEventProcessingStatus {
+  received
+  processing
+  processed
+  failed
+  ignored
+}
+
+enum AuditActorType {
+  admin
+  system
+  stripe_webhook
+}
+
+enum AuditEntityType {
+  account
+  admin_session
+  product
+  promotion
+  collection_location
+  order
+  order_item
+  payment
+  payment_refund
+  payment_dispute
+  stripe_event
+}
+
+model Account {
+  id                    String         @id @default(uuid()) @db.Uuid
+  email                 String         @unique @db.VarChar(255)
+  passwordHash          String         @map("password_hash") @db.VarChar(255)
+  name                  String         @db.VarChar(255)
+  role                  AdminRole      @default(admin)
+  isActive              Boolean        @default(true) @map("is_active")
+  lastLoginAt           DateTime?      @map("last_login_at")
+  // SEC-012: Account lockout fields for brute-force protection
+  failedLoginAttempts   Int            @default(0) @map("failed_login_attempts")
+  lockedUntil           DateTime?      @map("locked_until")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+
+  sessions      AdminSession[]
+  auditLogs     AuditLog[]
+
+  @@map("accounts")
+}
+
+model AdminSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  accountId        String    @map("account_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash") @db.VarChar(255)
+  userAgent        String?   @map("user_agent")
+  ipAddress        String?   @map("ip_address") @db.VarChar(64)
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  account          Account   @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model Product {
+  id              String      @id @default(uuid()) @db.Uuid
+  name            String      @db.VarChar(255)
+  slug            String      @unique @db.VarChar(255)
+  description     String?
+  productType     ProductType @map("product_type")
+  isCustomizable  Boolean     @default(false) @map("is_customizable")
+  basePriceCents  Int         @map("base_price_cents")
+  currencyCode    String      @default("SGD") @map("currency_code") @db.VarChar(3)
+  imageIds        String[]    @default([]) @map("image_ids")
+  isActive        Boolean     @default(true) @map("is_active")
+  availableStock  Int         @default(0) @map("available_stock")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  promotions      Promotion[]
+  orderItems      OrderItem[]
+
+  @@index([productType])
+  @@index([isActive])
+  @@map("products")
+}
+
+model CollectionLocation {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @db.VarChar(255)
+  address      String
+  postalCode   String?   @map("postal_code") @db.VarChar(16)
+  instructions String?
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  orders       Order[]
+
+  @@index([isActive])
+  @@map("collection_locations")
+}
+
+model Promotion {
+  id                  String    @id @default(uuid()) @db.Uuid
+  productId           String?   @map("product_id") @db.Uuid
+  storeWide           Boolean   @default(false) @map("store_wide")
+  discountPercentage  Decimal?  @map("discount_percentage") @db.Decimal(5, 2)
+  discountValueCents  Int?      @map("discount_value_cents")
+  startDate           DateTime  @map("start_date")
+  endDate             DateTime  @map("end_date")
+  trackByPhone        Boolean   @default(false) @map("track_by_phone")
+  usageLimit          Int?      @map("usage_limit")
+  isActive            Boolean   @default(true) @map("is_active")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  product             Product?  @relation(fields: [productId], references: [id])
+  orders              Order[]
+  orderItems          OrderItem[]
+
+  @@index([productId])
+  @@index([storeWide, startDate, endDate])
+  @@index([isActive])
+  @@map("promotions")
+}
+
+model Order {
+  id                    String              @id @default(uuid()) @db.Uuid
+  orderNumber           Int                 @default(autoincrement()) @unique @map("order_number")
+  publicToken           String              @unique @map("public_token") @db.VarChar(64)
+
+  customerName          String              @map("customer_name") @db.VarChar(255)
+  customerEmail         String              @map("customer_email") @db.VarChar(255)
+  countryCode           String              @map("country_code") @db.VarChar(8)
+  customerPhone         String              @map("customer_phone") @db.VarChar(32)
+
+  fulfillmentMethod     FulfillmentMethod   @map("fulfillment_method")
+  deliveryAddress       String?             @map("delivery_address")
+  collectionLocationId  String?             @map("collection_location_id") @db.Uuid
+
+  subtotalCents         Int                 @default(0) @map("subtotal_cents")
+  discountTotalCents    Int                 @default(0) @map("discount_total_cents")
+  taxTotalCents         Int                 @default(0) @map("tax_total_cents")
+  shippingTotalCents    Int                 @default(0) @map("shipping_total_cents")
+  grandTotalCents       Int                 @default(0) @map("grand_total_cents")
+  refundedAmountCents   Int                 @default(0) @map("refunded_amount_cents")
+  currencyCode          String              @default("SGD") @map("currency_code") @db.VarChar(3)
+
+  promotionId           String?             @map("promotion_id") @db.Uuid
+  customizationMeta     Json?               @map("customization_meta")
+
+  orderStatus           OrderStatus         @default(received) @map("order_status")
+  paymentStatus         PaymentStatus       @default(pending) @map("payment_status")
+
+  customerNote          String?             @map("customer_note")
+  paidAt                DateTime?           @map("paid_at")
+  cancelledAt           DateTime?           @map("cancelled_at")
+  refundedAt            DateTime?           @map("refunded_at")
+
+  disputeReason         String?             @map("dispute_reason") @db.VarChar(128)
+  disputeStatus         String?             @map("dispute_status") @db.VarChar(64)
+  disputeDueBy          DateTime?           @map("dispute_due_by")
+  disputedAt            DateTime?           @map("disputed_at")
+  disputeResolvedAt     DateTime?           @map("dispute_resolved_at")
+
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
+
+  collectionLocation    CollectionLocation? @relation(fields: [collectionLocationId], references: [id])
+  promotion             Promotion?          @relation(fields: [promotionId], references: [id])
+  items                 OrderItem[]
+  payments              Payment[]
+  refunds               PaymentRefund[]
+  disputes              PaymentDispute[]
+  stripeEvents          StripeEvent[]
+  auditLogs             AuditLog[]
+
+  @@index([customerEmail])
+  @@index([countryCode, customerPhone])
+  @@index([orderStatus])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@index([collectionLocationId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                  String    @id @default(uuid()) @db.Uuid
+  orderId             String    @map("order_id") @db.Uuid
+  productId           String    @map("product_id") @db.Uuid
+  appliedPromotionId  String?   @map("applied_promotion_id") @db.Uuid
+
+  snapshotName        String    @map("snapshot_name") @db.VarChar(255)
+  snapshotSlug        String    @map("snapshot_slug") @db.VarChar(255)
+
+  quantity            Int       @default(1)
+  unitPriceCents      Int       @map("unit_price_cents")
+  discountCents       Int       @default(0) @map("discount_cents")
+  lineTotalCents      Int       @map("line_total_cents")
+
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  order               Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product             Product   @relation(fields: [productId], references: [id])
+  appliedPromotion    Promotion? @relation(fields: [appliedPromotionId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                        String          @id @default(uuid()) @db.Uuid
+  orderId                   String          @map("order_id") @db.Uuid
+  provider                  PaymentProvider @default(stripe)
+  mode                      StripeMode
+  stripeCheckoutSessionId   String?         @unique @map("stripe_checkout_session_id") @db.VarChar(255)
+  stripePaymentIntentId     String?         @unique @map("stripe_payment_intent_id") @db.VarChar(255)
+  stripeChargeId            String?         @unique @map("stripe_charge_id") @db.VarChar(255)
+  status                    PaymentStatus   @default(pending)
+  amountCents               Int             @map("amount_cents")
+  amountReceivedCents       Int             @default(0) @map("amount_received_cents")
+  amountRefundedCents       Int             @default(0) @map("amount_refunded_cents")
+  currencyCode              String          @map("currency_code") @db.VarChar(3)
+  stripeCustomerId          String?         @map("stripe_customer_id") @db.VarChar(255)
+  checkoutCompletedAt       DateTime?       @map("checkout_completed_at")
+  paidAt                    DateTime?       @map("paid_at")
+  cancelledAt               DateTime?       @map("cancelled_at")
+  failedAt                  DateTime?       @map("failed_at")
+  rawLastPayload            Json?           @map("raw_last_payload")
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedAt                 DateTime        @updatedAt @map("updated_at")
+
+  order                     Order           @relation(fields: [orderId], references: [id])
+  refunds                   PaymentRefund[]
+  disputes                  PaymentDispute[]
+  stripeEvents              StripeEvent[]
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model PaymentRefund {
+  id                String    @id @default(uuid()) @db.Uuid
+  paymentId         String    @map("payment_id") @db.Uuid
+  orderId           String    @map("order_id") @db.Uuid
+  stripeRefundId    String    @unique @map("stripe_refund_id") @db.VarChar(255)
+  amountCents       Int       @map("amount_cents")
+  currencyCode      String    @map("currency_code") @db.VarChar(3)
+  status            String    @db.VarChar(64)
+  reason            String?   @db.VarChar(64)
+  failureReason     String?   @map("failure_reason") @db.VarChar(255)
+  refundedAt        DateTime? @map("refunded_at")
+  rawPayload        Json?     @map("raw_payload")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  payment           Payment   @relation(fields: [paymentId], references: [id])
+  order             Order     @relation(fields: [orderId], references: [id])
+  stripeEvents      StripeEvent[]
+
+  @@index([paymentId])
+  @@index([orderId])
+  @@index([status])
+  @@map("payment_refunds")
+}
+
+model PaymentDispute {
+  id                  String    @id @default(uuid()) @db.Uuid
+  paymentId           String    @map("payment_id") @db.Uuid
+  orderId             String    @map("order_id") @db.Uuid
+  stripeDisputeId     String    @unique @map("stripe_dispute_id") @db.VarChar(255)
+  amountCents         Int       @map("amount_cents")
+  currencyCode        String    @map("currency_code") @db.VarChar(3)
+  reason              String?   @db.VarChar(128)
+  status              String    @db.VarChar(64)
+  dueBy               DateTime? @map("due_by")
+  evidenceSubmittedAt DateTime? @map("evidence_submitted_at")
+  wonAt               DateTime? @map("won_at")
+  lostAt              DateTime? @map("lost_at")
+  rawPayload          Json?     @map("raw_payload")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  payment             Payment   @relation(fields: [paymentId], references: [id])
+  order               Order     @relation(fields: [orderId], references: [id])
+  stripeEvents        StripeEvent[]
+
+  @@index([paymentId])
+  @@index([orderId])
+  @@index([status])
+  @@map("payment_disputes")
+}
+
+model StripeEvent {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  stripeEventId      String                       @unique @map("stripe_event_id") @db.VarChar(255)
+  mode               StripeMode
+  eventType          String                       @map("event_type") @db.VarChar(255)
+  apiVersion         String?                      @map("api_version") @db.VarChar(64)
+  stripeObjectType   String?                      @map("stripe_object_type") @db.VarChar(64)
+  stripeObjectId     String?                      @map("stripe_object_id") @db.VarChar(255)
+  relatedOrderId     String?                      @map("related_order_id") @db.Uuid
+  relatedPaymentId   String?                      @map("related_payment_id") @db.Uuid
+  relatedRefundId    String?                      @map("related_refund_id") @db.Uuid
+  relatedDisputeId   String?                      @map("related_dispute_id") @db.Uuid
+  signatureVerified  Boolean                      @default(false) @map("signature_verified")
+  processingStatus   StripeEventProcessingStatus  @default(received) @map("processing_status")
+  stripeCreatedAt    DateTime?                    @map("stripe_created_at")
+  receivedAt         DateTime                     @default(now()) @map("received_at")
+  processedAt        DateTime?                    @map("processed_at")
+  errorMessage       String?                      @map("error_message")
+  payload            Json
+  createdAt          DateTime                     @default(now()) @map("created_at")
+
+  order              Order?           @relation(fields: [relatedOrderId], references: [id])
+  payment            Payment?         @relation(fields: [relatedPaymentId], references: [id])
+  refund             PaymentRefund?   @relation(fields: [relatedRefundId], references: [id])
+  dispute            PaymentDispute?  @relation(fields: [relatedDisputeId], references: [id])
+  auditLogs          AuditLog[]
+
+  @@index([eventType])
+  @@index([processingStatus])
+  @@index([stripeObjectId])
+  @@index([relatedOrderId])
+  @@index([receivedAt])
+  @@map("stripe_events")
+}
+
+model AuditLog {
+  id                  String          @id @default(uuid()) @db.Uuid
+  occurredAt          DateTime        @default(now()) @map("occurred_at")
+  actorType           AuditActorType  @map("actor_type")
+  accountId           String?         @map("account_id") @db.Uuid
+  stripeEventRecordId String?         @map("stripe_event_record_id") @db.Uuid
+  source              String          @db.VarChar(64)
+  action              String          @db.VarChar(128)
+  entityType          AuditEntityType @map("entity_type")
+  entityId            String          @map("entity_id") @db.VarChar(255)
+  orderId             String?         @map("order_id") @db.Uuid
+  requestId           String?         @map("request_id") @db.VarChar(255)
+  correlationId       String?         @map("correlation_id") @db.VarChar(255)
+  ipAddress           String?         @map("ip_address") @db.VarChar(64)
+  userAgent           String?         @map("user_agent")
+  summary             String
+  beforeData          Json?           @map("before_data")
+  afterData           Json?           @map("after_data")
+  metadata            Json?
+  success             Boolean         @default(true)
+  createdAt           DateTime        @default(now()) @map("created_at")
+
+  account             Account?        @relation(fields: [accountId], references: [id])
+  stripeEvent         StripeEvent?    @relation(fields: [stripeEventRecordId], references: [id])
+  order               Order?          @relation(fields: [orderId], references: [id])
+
+  @@index([occurredAt])
+  @@index([actorType])
+  @@index([accountId])
+  @@index([orderId])
+  @@index([entityType, entityId])
+  @@index([correlationId])
+  @@map("audit_logs")
+}

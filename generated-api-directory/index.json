@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-04-25T11:30:00Z",
+  "sourceRoot": "src",
+  "totalEndpoints": 51,
+  "byMethod": {
+    "GET": 21,
+    "POST": 14,
+    "PATCH": 15,
+    "DELETE": 1
+  },
+  "byVisibility": {
+    "public": 7,
+    "authenticated": 40,
+    "admin": 2,
+    "internal": 1,
+    "webhook": 1
+  },
+  "endpoints": [
+    { "id": "PUBLIC_HEALTH_GET", "method": "GET", "path": "/health", "file": "generated-api-directory/health/get.endpoint.json" },
+    { "id": "PUBLIC_READY_GET", "method": "GET", "path": "/ready", "file": "generated-api-directory/ready/get.endpoint.json" },
+    { "id": "PUBLIC_PRODUCTS_GET", "method": "GET", "path": "/api/v1/products", "file": "generated-api-directory/api/v1/products/get.endpoint.json" },
+    { "id": "PUBLIC_PRODUCTS_SLUG_GET", "method": "GET", "path": "/api/v1/products/{slug}", "file": "generated-api-directory/api/v1/products/{slug}/get.endpoint.json" },
+    { "id": "PUBLIC_COLLECTION_LOCATIONS_GET", "method": "GET", "path": "/api/v1/collection-locations", "file": "generated-api-directory/api/v1/collection-locations/get.endpoint.json" },
+    { "id": "PUBLIC_CHECKOUT_QUOTE_POST", "method": "POST", "path": "/api/v1/checkout/quote", "file": "generated-api-directory/api/v1/checkout/quote/post.endpoint.json" },
+    { "id": "PUBLIC_CHECKOUT_SESSION_POST", "method": "POST", "path": "/api/v1/checkout/session", "file": "generated-api-directory/api/v1/checkout/session/post.endpoint.json" },
+    { "id": "PUBLIC_ORDERS_TOKEN_GET", "method": "GET", "path": "/api/v1/orders/{publicToken}", "file": "generated-api-directory/api/v1/orders/{publicToken}/get.endpoint.json" },
+    
+    { "id": "ADMIN_AUTH_LOGIN_POST", "method": "POST", "path": "/api/v1/admin/auth/login", "file": "generated-api-directory/api/v1/admin/auth/login/post.endpoint.json" },
+    { "id": "ADMIN_AUTH_REFRESH_POST", "method": "POST", "path": "/api/v1/admin/auth/refresh", "file": "generated-api-directory/api/v1/admin/auth/refresh/post.endpoint.json" },
+    { "id": "ADMIN_AUTH_BOOTSTRAP_POST", "method": "POST", "path": "/api/v1/admin/auth/bootstrap", "file": "generated-api-directory/api/v1/admin/auth/bootstrap/post.endpoint.json" },
+    { "id": "ADMIN_AUTH_LOGOUT_POST", "method": "POST", "path": "/api/v1/admin/auth/logout", "file": "generated-api-directory/api/v1/admin/auth/logout/post.endpoint.json" },
+    { "id": "ADMIN_AUTH_ME_GET", "method": "GET", "path": "/api/v1/admin/auth/me", "file": "generated-api-directory/api/v1/admin/auth/me/get.endpoint.json" },
+    { "id": "ADMIN_AUTH_PASSWORD_PATCH", "method": "PATCH", "path": "/api/v1/admin/auth/password", "file": "generated-api-directory/api/v1/admin/auth/password/patch.endpoint.json" },
+    
+    { "id": "ADMIN_PRODUCTS_GET", "method": "GET", "path": "/api/v1/admin/products", "file": "generated-api-directory/api/v1/admin/products/get.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_POST", "method": "POST", "path": "/api/v1/admin/products", "file": "generated-api-directory/api/v1/admin/products/post.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_GET", "method": "GET", "path": "/api/v1/admin/products/{id}", "file": "generated-api-directory/api/v1/admin/products/{id}/get.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_PATCH", "method": "PATCH", "path": "/api/v1/admin/products/{id}", "file": "generated-api-directory/api/v1/admin/products/{id}/patch.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_STOCK_PATCH", "method": "PATCH", "path": "/api/v1/admin/products/{id}/stock", "file": "generated-api-directory/api/v1/admin/products/{id}/stock/patch.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_ACTIVATE_PATCH", "method": "PATCH", "path": "/api/v1/admin/products/{id}/activate", "file": "generated-api-directory/api/v1/admin/products/{id}/activate/patch.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_DEACTIVATE_PATCH", "method": "PATCH", "path": "/api/v1/admin/products/{id}/deactivate", "file": "generated-api-directory/api/v1/admin/products/{id}/deactivate/patch.endpoint.json" },
+    
+    { "id": "ADMIN_PRODUCTS_ID_IMAGES_POST", "method": "POST", "path": "/api/v1/admin/products/{id}/images", "file": "generated-api-directory/api/v1/admin/products/{id}/images/post.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_IMAGES_IMAGEID_DELETE", "method": "DELETE", "path": "/api/v1/admin/products/{id}/images/{imageId}", "file": "generated-api-directory/api/v1/admin/products/{id}/images/{imageId}/delete.endpoint.json" },
+    { "id": "ADMIN_PRODUCTS_ID_IMAGES_GET", "method": "GET", "path": "/api/v1/admin/products/{id}/images", "file": "generated-api-directory/api/v1/admin/products/{id}/images/get.endpoint.json" },
+    
+    { "id": "ADMIN_COLLECTION_LOCATIONS_GET", "method": "GET", "path": "/api/v1/admin/collection-locations", "file": "generated-api-directory/api/v1/admin/collection-locations/get.endpoint.json" },
+    { "id": "ADMIN_COLLECTION_LOCATIONS_POST", "method": "POST", "path": "/api/v1/admin/collection-locations", "file": "generated-api-directory/api/v1/admin/collection-locations/post.endpoint.json" },
+    { "id": "ADMIN_COLLECTION_LOCATIONS_ID_GET", "method": "GET", "path": "/api/v1/admin/collection-locations/{id}", "file": "generated-api-directory/api/v1/admin/collection-locations/{id}/get.endpoint.json" },
+    { "id": "ADMIN_COLLECTION_LOCATIONS_ID_PATCH", "method": "PATCH", "path": "/api/v1/admin/collection-locations/{id}", "file": "generated-api-directory/api/v1/admin/collection-locations/{id}/patch.endpoint.json" },
+    { "id": "ADMIN_COLLECTION_LOCATIONS_ID_ACTIVATE_PATCH", "method": "PATCH", "path": "/api/v1/admin/collection-locations/{id}/activate", "file": "generated-api-directory/api/v1/admin/collection-locations/{id}/activate/patch.endpoint.json" },
+    { "id": "ADMIN_COLLECTION_LOCATIONS_ID_DEACTIVATE_PATCH", "method": "PATCH", "path": "/api/v1/admin/collection-locations/{id}/deactivate", "file": "generated-api-directory/api/v1/admin/collection-locations/{id}/deactivate/patch.endpoint.json" },
+
+    { "id": "ADMIN_PROMOTIONS_GET", "method": "GET", "path": "/api/v1/admin/promotions", "file": "generated-api-directory/api/v1/admin/promotions/get.endpoint.json" },
+    { "id": "ADMIN_PROMOTIONS_POST", "method": "POST", "path": "/api/v1/admin/promotions", "file": "generated-api-directory/api/v1/admin/promotions/post.endpoint.json" },
+    { "id": "ADMIN_PROMOTIONS_ID_GET", "method": "GET", "path": "/api/v1/admin/promotions/{id}", "file": "generated-api-directory/api/v1/admin/promotions/{id}/get.endpoint.json" },
+    { "id": "ADMIN_PROMOTIONS_ID_PATCH", "method": "PATCH", "path": "/api/v1/admin/promotions/{id}", "file": "generated-api-directory/api/v1/admin/promotions/{id}/patch.endpoint.json" },
+    { "id": "ADMIN_PROMOTIONS_ID_ACTIVATE_PATCH", "method": "PATCH", "path": "/api/v1/admin/promotions/{id}/activate", "file": "generated-api-directory/api/v1/admin/promotions/{id}/activate/patch.endpoint.json" },
+    { "id": "ADMIN_PROMOTIONS_ID_DEACTIVATE_PATCH", "method": "PATCH", "path": "/api/v1/admin/promotions/{id}/deactivate", "file": "generated-api-directory/api/v1/admin/promotions/{id}/deactivate/patch.endpoint.json" },
+
+    { "id": "ADMIN_ORDERS_GET", "method": "GET", "path": "/api/v1/admin/orders", "file": "generated-api-directory/api/v1/admin/orders/get.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_GET", "method": "GET", "path": "/api/v1/admin/orders/{id}", "file": "generated-api-directory/api/v1/admin/orders/{id}/get.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_STATUS_PATCH", "method": "PATCH", "path": "/api/v1/admin/orders/{id}/status", "file": "generated-api-directory/api/v1/admin/orders/{id}/status/patch.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_CANCEL_POST", "method": "POST", "path": "/api/v1/admin/orders/{id}/cancel", "file": "generated-api-directory/api/v1/admin/orders/{id}/cancel/post.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_REFUNDS_POST", "method": "POST", "path": "/api/v1/admin/orders/{id}/refunds", "file": "generated-api-directory/api/v1/admin/orders/{id}/refunds/post.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_PAYMENTS_GET", "method": "GET", "path": "/api/v1/admin/orders/{id}/payments", "file": "generated-api-directory/api/v1/admin/orders/{id}/payments/get.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_AUDIT_LOGS_GET", "method": "GET", "path": "/api/v1/admin/orders/{id}/audit-logs", "file": "generated-api-directory/api/v1/admin/orders/{id}/audit-logs/get.endpoint.json" },
+    { "id": "ADMIN_ORDERS_ID_PAYMENT_LINK_POST", "method": "POST", "path": "/api/v1/admin/orders/{id}/payment-link", "file": "generated-api-directory/api/v1/admin/orders/{id}/payment-link/post.endpoint.json" },
+
+    { "id": "ADMIN_PAYMENTS_GET", "method": "GET", "path": "/api/v1/admin/payments", "file": "generated-api-directory/api/v1/admin/payments/get.endpoint.json" },
+    { "id": "ADMIN_REFUNDS_GET", "method": "GET", "path": "/api/v1/admin/refunds", "file": "generated-api-directory/api/v1/admin/refunds/get.endpoint.json" },
+    { "id": "ADMIN_DISPUTES_GET", "method": "GET", "path": "/api/v1/admin/disputes", "file": "generated-api-directory/api/v1/admin/disputes/get.endpoint.json" },
+    
+    { "id": "ADMIN_STRIPE_EVENTS_GET", "method": "GET", "path": "/api/v1/admin/stripe-events", "file": "generated-api-directory/api/v1/admin/stripe-events/get.endpoint.json" },
+    { "id": "ADMIN_STRIPE_EVENTS_ID_REPROCESS_POST", "method": "POST", "path": "/api/v1/admin/stripe-events/{id}/reprocess", "file": "generated-api-directory/api/v1/admin/stripe-events/{id}/reprocess/post.endpoint.json" },
+    { "id": "ADMIN_AUDIT_LOGS_GET", "method": "GET", "path": "/api/v1/admin/audit-logs", "file": "generated-api-directory/api/v1/admin/audit-logs/get.endpoint.json" },
+    
+    { "id": "WEBHOOK_STRIPE_POST", "method": "POST", "path": "/api/v1/webhooks/stripe", "file": "generated-api-directory/api/v1/webhooks/stripe/post.endpoint.json" }
+  ]
+}

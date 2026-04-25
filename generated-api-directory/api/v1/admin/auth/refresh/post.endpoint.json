@@ -1,0 +1,114 @@
+{
+  "id": "ADMIN_AUTH_REFRESH_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/auth/refresh",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/auth.controller.js",
+    "handlerFunction": "refresh",
+    "serviceFiles": ["src/services/auth.service.js"],
+    "validatorFiles": ["src/validators/auth.validator.js"],
+    "middlewareFiles": ["src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Refresh access token.",
+  "description": "Exchanges a valid refresh token and session ID for a new access token and a rotated refresh token.",
+  "howItWorks": [
+    "Validates the incoming refresh token and session ID.",
+    "Calls authService.refresh to verify the token signature and expiration against the session.",
+    "If valid, issues a new JWT access token.",
+    "Rotates the refresh token (generating a new one and updating the database).",
+    "Returns the new tokens to the client."
+  ],
+  "tags": ["admin", "auth"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Requires a valid refresh token in the body, but no Bearer token in the header."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Strict auth rate limiter applies (5 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "refreshToken": "string (min 1)",
+        "sessionId": "string (uuid)"
+      },
+      "schemaSource": "refreshSchema in src/validators/auth.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": {
+          "refreshToken": "def50200...",
+          "sessionId": "123e4567-e89b-12d3-a456-426614174000"
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "accessToken": "string (JWT)",
+        "refreshToken": "string"
+      }
+    },
+    "errorStatusCodes": [400, 401, 422, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+          "refreshToken": "newdef50200..."
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Updates the existing Session record in the database with the new rotated refresh token hash."
+  ],
+  "dependencies": {
+    "database": ["Session"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 401,
+      "condition": "Invalid, expired, or revoked refresh token",
+      "source": "authService"
+    }
+  ],
+  "securityNotes": [
+    "Implements refresh token rotation to detect theft."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

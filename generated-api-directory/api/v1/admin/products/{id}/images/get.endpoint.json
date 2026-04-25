@@ -1,0 +1,85 @@
+{
+  "id": "ADMIN_PRODUCTS_ID_IMAGES_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/products/{id}/images",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/routes/admin.routes.js",
+    "handlerFunction": "inline",
+    "serviceFiles": ["src/services/image.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get product images.",
+  "description": "Retrieves the array of public URLs for all images associated with a product.",
+  "howItWorks": [
+    "Validates the UUID format of the product ID.",
+    "Calls imageService.getImageUrls.",
+    "Uses an in-memory cache to fetch URLs quickly, falling back to database query if not cached.",
+    "Returns the URLs."
+  ],
+  "tags": ["admin", "products", "images"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      { "name": "id", "type": "string", "required": true, "description": "Product UUID." }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "images": ["string (URLs)"]
+      }
+    },
+    "errorStatusCodes": [400, 401, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Product"],
+    "externalServices": [],
+    "queues": [],
+    "cache": ["In-memory Map cache"]
+  },
+  "errors": [
+    { "statusCode": 400, "condition": "Invalid product ID", "source": "route handler" }
+  ],
+  "securityNotes": [
+    "Validates UUID using regex in route."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

@@ -1,0 +1,49 @@
+{
+  "id": "WEBHOOK_STRIPE_POST",
+  "method": "POST",
+  "path": "/api/v1/webhooks/stripe",
+  "source": {
+    "routeFile": "src/routes/webhook.routes.js",
+    "handlerFile": "src/controllers/webhook.controller.js",
+    "handlerFunction": "handleStripeWebhook",
+    "serviceFiles": ["src/services/stripeWebhook.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/rawBody.middleware.js"]
+  },
+  "summary": "Stripe Webhook handler.",
+  "description": "Receives asynchronous event notifications from Stripe (e.g., successful payment, refund, dispute).",
+  "howItWorks": [
+    "Bypasses standard express.json() to receive raw buffer body.",
+    "Uses raw body and 'stripe-signature' header to verify authenticity with Stripe SDK.",
+    "Calls stripeWebhookService to route the event based on type.",
+    "Updates order statuses, payment timelines, and logs the event.",
+    "Returns 200 OK immediately if signature is valid, regardless of processing outcome to prevent retries."
+  ],
+  "tags": ["webhooks", "stripe", "finance"],
+  "visibility": "webhook",
+  "authentication": { "required": true, "type": "webhook-signature", "details": "Verifies cryptographic signature using Stripe webhook secret." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "None." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies, but Stripe traffic is usually whitelisted.", "scope": "ip" },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [
+      { "name": "stripe-signature", "type": "string", "required": true }
+    ],
+    "cookies": [],
+    "body": { "required": true, "contentType": "application/json (raw buffer)", "schema": { "type": "object" }, "schemaSource": "Stripe API Spec", "notes": ["Must be raw unparsed buffer for signature validation."] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "received": "boolean" } },
+    "errorStatusCodes": [400, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Creates StripeEvent record", "May update Order, Payment, PaymentRefund, or PaymentDispute records depending on event type" ],
+  "dependencies": { "database": ["StripeEvent", "Order", "Payment", "PaymentRefund", "PaymentDispute"], "externalServices": ["Stripe API Validation"], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 400, "condition": "Invalid signature", "source": "stripe SDK" } ],
+  "securityNotes": [ "Relies entirely on webhook signature verification for security." ],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": ["All incoming events are logged to the StripeEvent table."] },
+  "inferenceNotes": []
+}

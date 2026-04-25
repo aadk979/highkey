@@ -1,0 +1,157 @@
+{
+  "id": "PUBLIC_CHECKOUT_SESSION_POST",
+  "method": "POST",
+  "path": "/api/v1/checkout/session",
+  "source": {
+    "routeFile": "src/routes/public.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "createCheckoutSession",
+    "serviceFiles": ["src/services/checkout.service.js"],
+    "validatorFiles": ["src/validators/order.validator.js"],
+    "middlewareFiles": ["src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Create a checkout session.",
+  "description": "Creates a pending order and initiates a Stripe Checkout session. Returns the URL for the client to redirect the user to complete payment.",
+  "howItWorks": [
+    "Validates the incoming checkout schema.",
+    "Calls checkoutService.createSession which builds the quote.",
+    "Verifies stock availability.",
+    "Creates an Order in 'pending' status in the database.",
+    "Creates a Stripe Checkout Session using the Stripe API.",
+    "Returns the Stripe session URL to the client."
+  ],
+  "tags": ["checkout", "public", "orders"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Publicly accessible."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Dedicated checkout limiter (10 req/1min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "items": [
+          {
+            "productId": "string (uuid)",
+            "quantity": "number (int 1-99)"
+          }
+        ],
+        "promotionId": "string (uuid) nullable",
+        "customer": {
+          "name": "string (1-255)",
+          "email": "string (email)",
+          "countryCode": "string (1-8)",
+          "phone": "string (1-32)"
+        },
+        "fulfillment": {
+          "method": "string (enum: self_collect, delivery)",
+          "collectionLocationId": "string (uuid) nullable",
+          "deliveryAddress": "string nullable"
+        },
+        "customizationMeta": "object (record<string, string|number|boolean>, max 50 keys, max 500 chars/value) nullable",
+        "customerNote": "string (max 1000) nullable"
+      },
+      "schemaSource": "checkoutSchema in src/validators/order.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Checkout Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "productId": "123e4567-e89b-12d3-a456-426614174000",
+              "quantity": 1
+            }
+          ],
+          "customer": {
+            "name": "Jane Doe",
+            "email": "jane@example.com",
+            "countryCode": "+65",
+            "phone": "91234567"
+          },
+          "fulfillment": {
+            "method": "delivery",
+            "deliveryAddress": "123 Orchard Road, #01-01, Singapore 123456"
+          }
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [201],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "url": "string",
+        "orderId": "string (uuid)"
+      }
+    },
+    "errorStatusCodes": [400, 404, 409, 422, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 201,
+        "body": {
+          "url": "https://checkout.stripe.com/c/pay/cs_test_123",
+          "orderId": "550e8400-e29b-41d4-a716-446655440000"
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Creates a new Order record in the database with status pending.",
+    "Creates OrderItem records.",
+    "Calls external Stripe API to create a Checkout Session."
+  ],
+  "dependencies": {
+    "database": ["Order", "OrderItem"],
+    "externalServices": ["Stripe Checkout API"],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 409,
+      "condition": "Insufficient stock for requested items",
+      "source": "checkoutService"
+    },
+    {
+      "statusCode": 400,
+      "condition": "Invalid body schema",
+      "source": "validate middleware"
+    }
+  ],
+  "securityNotes": [
+    "Rate limited tightly to 10 requests per minute to prevent resource exhaustion and Stripe API abuse.",
+    "Customization meta explicitly constrained."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": ["Passes requestId, ipAddress, userAgent to the checkout service."]
+  },
+  "inferenceNotes": [
+    "Response body is inferred to return the Stripe URL and local orderId based on standard Stripe Checkout integrations."
+  ]
+}

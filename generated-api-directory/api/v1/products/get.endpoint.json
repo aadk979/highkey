@@ -1,0 +1,147 @@
+{
+  "id": "PUBLIC_PRODUCTS_GET",
+  "method": "GET",
+  "path": "/api/v1/products",
+  "source": {
+    "routeFile": "src/routes/public.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "listActive",
+    "serviceFiles": ["src/services/product.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/utils/pagination.js"]
+  },
+  "summary": "List active products.",
+  "description": "Retrieves a paginated list of active products for public viewing. Supports filtering by product type.",
+  "howItWorks": [
+    "Parses pagination query parameters (page, limit).",
+    "Calls productService.listActive with pagination and optional type filter.",
+    "Formats the response using paginatedResponse utility."
+  ],
+  "tags": ["products", "public"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Publicly accessible."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [
+      {
+        "name": "page",
+        "type": "number",
+        "required": false,
+        "description": "Page number (inferred from pagination utility)."
+      },
+      {
+        "name": "limit",
+        "type": "number",
+        "required": false,
+        "description": "Items per page (inferred from pagination utility)."
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "required": false,
+        "description": "Filter by product type."
+      }
+    ],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Minimal Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": null
+      },
+      {
+        "name": "Paginated and Filtered",
+        "pathParams": {},
+        "queryParams": {
+          "page": 1,
+          "limit": 20,
+          "type": "base"
+        },
+        "headers": {},
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "data": ["array of product objects"],
+        "meta": {
+          "total": "number",
+          "page": "number",
+          "limit": "number",
+          "totalPages": "number"
+        }
+      }
+    },
+    "errorStatusCodes": [429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "data": [
+            {
+              "id": "uuid",
+              "name": "Sample Product",
+              "slug": "sample-product",
+              "basePriceCents": 1000,
+              "isActive": true
+            }
+          ],
+          "meta": {
+            "total": 1,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1
+          }
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Product"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "Response body structure inferred from paginatedResponse utility and standard REST conventions.",
+    "inferred: true for exact product object shape returned by productService.listActive."
+  ]
+}

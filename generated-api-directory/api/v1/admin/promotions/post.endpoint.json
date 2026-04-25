@@ -1,0 +1,62 @@
+{
+  "id": "ADMIN_PROMOTIONS_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/promotions",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/promotion.controller.js",
+    "handlerFunction": "create",
+    "serviceFiles": ["src/services/promotion.service.js"],
+    "validatorFiles": ["src/validators/promotion.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Create promotion.",
+  "description": "Creates a new promotion (store-wide or specific product).",
+  "howItWorks": [
+    "Validates payload against createPromotionSchema (ensures discount logic and dates are valid).",
+    "Calls promotionService.create.",
+    "Creates database record.",
+    "Generates audit log."
+  ],
+  "tags": ["admin", "promotions"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "productId": "string (uuid) nullable",
+        "storeWide": "boolean default false",
+        "discountPercentage": "number nullable",
+        "discountValueCents": "number nullable",
+        "startDate": "string (datetime)",
+        "endDate": "string (datetime)",
+        "trackByPhone": "boolean default false",
+        "usageLimit": "number int nullable",
+        "isActive": "boolean default true"
+      },
+      "schemaSource": "createPromotionSchema in src/validators/promotion.validator.js",
+      "notes": ["Must provide either percentage or absolute discount. End date must be after start date."]
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [201],
+    "successBody": { "type": "object", "shape": { "id": "string", "storeWide": "boolean" } },
+    "errorStatusCodes": [400, 401, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Creates Promotion record.", "Creates AuditLog record." ],
+  "dependencies": { "database": ["Promotion", "AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [],
+  "securityNotes": [],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}

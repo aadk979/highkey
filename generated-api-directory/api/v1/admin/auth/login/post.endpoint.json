@@ -1,0 +1,136 @@
+{
+  "id": "ADMIN_AUTH_LOGIN_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/auth/login",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/auth.controller.js",
+    "handlerFunction": "login",
+    "serviceFiles": ["src/services/auth.service.js"],
+    "validatorFiles": ["src/validators/auth.validator.js"],
+    "middlewareFiles": ["src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Admin account login.",
+  "description": "Authenticates an administrator account and issues a JWT access token and a refresh token for accessing protected routes.",
+  "howItWorks": [
+    "Validates the incoming email and password schema.",
+    "Calls authService.login, which looks up the admin account by email.",
+    "Verifies the password hash using bcrypt.",
+    "Checks if the account is locked or disabled.",
+    "Generates a new session record in the database.",
+    "Generates a short-lived JWT access token and a long-lived refresh token.",
+    "Returns the tokens to the client."
+  ],
+  "tags": ["admin", "auth"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "This is the endpoint to establish authentication."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Strict auth rate limiter applies (5 req/15min) per SEC-025.",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "email": "string (email)",
+        "password": "string (min 8 chars)"
+      },
+      "schemaSource": "loginSchema in src/validators/auth.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": {
+          "email": "admin@highkey.com",
+          "password": "securepassword123"
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "accessToken": "string (JWT)",
+        "refreshToken": "string",
+        "sessionId": "string (uuid)",
+        "user": {
+          "id": "string",
+          "email": "string",
+          "role": "string"
+        }
+      }
+    },
+    "errorStatusCodes": [400, 401, 422, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+          "refreshToken": "def50200...",
+          "sessionId": "123e4567-e89b-12d3-a456-426614174000",
+          "user": {
+            "id": "uuid",
+            "email": "admin@highkey.com",
+            "role": "super_admin"
+          }
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Creates a new Session record in the database."
+  ],
+  "dependencies": {
+    "database": ["AdminAccount", "Session"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 401,
+      "condition": "Invalid credentials or account locked",
+      "source": "authService"
+    },
+    {
+      "statusCode": 429,
+      "condition": "Too many failed login attempts",
+      "source": "authLimiter"
+    }
+  ],
+  "securityNotes": [
+    "Rate limited heavily to prevent brute-forcing passwords.",
+    "Logs failed attempts to increment account lockout counters (SEC-012)."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": ["Passes ipAddress, userAgent, and requestId to authService for session tracking."]
+  },
+  "inferenceNotes": [
+    "Response payload shape inferred based on typical Orion/HighKey auth token issuing."
+  ]
+}

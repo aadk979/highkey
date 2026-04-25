@@ -1,0 +1,158 @@
+{
+  "id": "PUBLIC_CHECKOUT_QUOTE_POST",
+  "method": "POST",
+  "path": "/api/v1/checkout/quote",
+  "source": {
+    "routeFile": "src/routes/public.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "quote",
+    "serviceFiles": ["src/services/checkout.service.js"],
+    "validatorFiles": ["src/validators/order.validator.js"],
+    "middlewareFiles": ["src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Generate a checkout quote.",
+  "description": "Calculates the total cost for a potential order, including items, promotions, and delivery fees, without actually creating an order or payment session.",
+  "howItWorks": [
+    "Validates the incoming checkout schema.",
+    "Calls checkoutService.buildQuote to calculate totals based on database prices and availability.",
+    "Returns a breakdown of costs."
+  ],
+  "tags": ["checkout", "public"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Publicly accessible."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Dedicated checkout limiter (10 req/1min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "items": [
+          {
+            "productId": "string (uuid)",
+            "quantity": "number (int 1-99)"
+          }
+        ],
+        "promotionId": "string (uuid) nullable",
+        "customer": {
+          "name": "string (1-255)",
+          "email": "string (email)",
+          "countryCode": "string (1-8)",
+          "phone": "string (1-32)"
+        },
+        "fulfillment": {
+          "method": "string (enum: self_collect, delivery)",
+          "collectionLocationId": "string (uuid) nullable",
+          "deliveryAddress": "string nullable"
+        },
+        "customizationMeta": "object (record<string, string|number|boolean>, max 50 keys, max 500 chars/value) nullable",
+        "customerNote": "string (max 1000) nullable"
+      },
+      "schemaSource": "checkoutSchema in src/validators/order.validator.js",
+      "notes": [
+        "customizationMeta is explicitly bounded to prevent NoSQL injection and XSS."
+      ]
+    },
+    "examples": [
+      {
+        "name": "Typical Quote Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "productId": "123e4567-e89b-12d3-a456-426614174000",
+              "quantity": 2
+            }
+          ],
+          "customer": {
+            "name": "John Doe",
+            "email": "john@example.com",
+            "countryCode": "+65",
+            "phone": "81234567"
+          },
+          "fulfillment": {
+            "method": "self_collect",
+            "collectionLocationId": "123e4567-e89b-12d3-a456-426614174001"
+          }
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "subtotalCents": "number",
+        "discountCents": "number",
+        "deliveryCents": "number",
+        "totalCents": "number",
+        "currencyCode": "string"
+      }
+    },
+    "errorStatusCodes": [400, 404, 422, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Quote Response",
+        "statusCode": 200,
+        "body": {
+          "subtotalCents": 30000,
+          "discountCents": 0,
+          "deliveryCents": 0,
+          "totalCents": 30000,
+          "currencyCode": "SGD"
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Product", "Promotion"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 400,
+      "condition": "Invalid body schema",
+      "source": "validate middleware"
+    },
+    {
+      "statusCode": 429,
+      "condition": "Too many requests",
+      "source": "checkoutLimiter"
+    }
+  ],
+  "securityNotes": [
+    "Rate limited tightly to 10 requests per minute to prevent price enumeration and DDoS."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "Response shape is inferred based on standard e-commerce quote structures (subtotal, total).",
+    "inferred: true for the exact fields returned by checkoutService.buildQuote."
+  ]
+}

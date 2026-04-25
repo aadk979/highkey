@@ -1,0 +1,43 @@
+{
+  "id": "ADMIN_ORDERS_ID_PAYMENTS_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/orders/{id}/payments",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "getPayments",
+    "serviceFiles": ["src/services/order.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get order payments timeline.",
+  "description": "Retrieves the timeline of payment attempts, successes, and refunds for a specific order.",
+  "howItWorks": [
+    "Calls orderService.getPaymentTimeline.",
+    "Fetches related Payment and PaymentRefund records.",
+    "Returns them as an array."
+  ],
+  "tags": ["admin", "orders", "finance"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "array", "shape": ["payment timeline objects"] },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": { "database": ["Payment", "PaymentRefund"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [],
+  "securityNotes": [],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": [] },
+  "inferenceNotes": []
+}

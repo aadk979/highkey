@@ -1,0 +1,126 @@
+{
+  "id": "ADMIN_AUTH_PASSWORD_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/auth/password",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/auth.controller.js",
+    "handlerFunction": "changePassword",
+    "serviceFiles": ["src/services/auth.service.js"],
+    "validatorFiles": ["src/validators/auth.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Change admin password.",
+  "description": "Allows an authenticated administrator to change their own password by providing their current password.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Validates the incoming payload containing current and new passwords.",
+    "Calls authService.changePassword.",
+    "Verifies the current password hash.",
+    "Hashes the new password and updates the AdminAccount record.",
+    "Revokes all existing sessions for the account to force re-login everywhere.",
+    "Returns a success message."
+  ],
+  "tags": ["admin", "auth", "security"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token in the Authorization header."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": true,
+    "details": "Changes the password only for the authenticated token's owner."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [
+      {
+        "name": "Authorization",
+        "type": "string",
+        "required": true,
+        "description": "Bearer <token>"
+      }
+    ],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "currentPassword": "string (min 8)",
+        "newPassword": "string (min 8, max 128)"
+      },
+      "schemaSource": "changePasswordSchema in src/validators/auth.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {
+          "Authorization": "Bearer eyJhb..."
+        },
+        "body": {
+          "currentPassword": "oldsecurepassword",
+          "newPassword": "newsecurepassword123"
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "message": "string"
+      }
+    },
+    "errorStatusCodes": [400, 401, 422, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "message": "Password changed successfully"
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Updates the AdminAccount record in the database with a new password hash.",
+    "Deletes all existing Session records for the account."
+  ],
+  "dependencies": {
+    "database": ["AdminAccount", "Session"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 401,
+      "condition": "Incorrect current password",
+      "source": "authService"
+    }
+  ],
+  "securityNotes": [
+    "SEC-034: Forces global logout upon password change by clearing sessions."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": ["Passes ipAddress, userAgent, and requestId to authService for potential auditing."]
+  },
+  "inferenceNotes": [
+    "Response payload shape inferred based on standard auth conventions."
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "id": "ADMIN_STRIPE_EVENTS_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/stripe-events",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/audit.controller.js",
+    "handlerFunction": "listStripeEvents",
+    "serviceFiles": ["src/models/stripeEvent.model.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/utils/pagination.js"]
+  },
+  "summary": "List Stripe events.",
+  "description": "Retrieves a paginated list of incoming Stripe webhook events logged by the system.",
+  "howItWorks": [
+    "Parses pagination query parameters.",
+    "Applies optional filters (eventType, processingStatus) to the database query.",
+    "Calls stripeEventModel.list.",
+    "Formats response using paginatedResponse."
+  ],
+  "tags": ["admin", "finance", "webhooks"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [],
+    "queryParams": [
+      { "name": "page", "type": "number", "required": false },
+      { "name": "limit", "type": "number", "required": false },
+      { "name": "eventType", "type": "string", "required": false },
+      { "name": "processingStatus", "type": "string", "required": false }
+    ],
+    "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "data": ["array of stripe event objects"],
+        "meta": { "total": "number", "page": "number", "limit": "number", "totalPages": "number" }
+      }
+    },
+    "errorStatusCodes": [401, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": { "database": ["StripeEvent"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [],
+  "securityNotes": [],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": [] },
+  "inferenceNotes": []
+}

@@ -1,0 +1,43 @@
+{
+  "id": "ADMIN_COLLECTION_LOCATIONS_ID_ACTIVATE_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/collection-locations/{id}/activate",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/collectionLocation.controller.js",
+    "handlerFunction": "activate",
+    "serviceFiles": ["src/services/collectionLocation.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Activate collection location.",
+  "description": "Sets a collection location to active, making it available for selection during checkout.",
+  "howItWorks": [
+    "Calls collectionLocationService.setActive with true.",
+    "Updates the database record.",
+    "Generates an audit log."
+  ],
+  "tags": ["admin", "collection-locations"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string", "isActive": "boolean" } },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Updates CollectionLocation record", "Creates AuditLog record" ],
+  "dependencies": { "database": ["CollectionLocation", "AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 404, "condition": "Location not found", "source": "service" } ],
+  "securityNotes": [],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}

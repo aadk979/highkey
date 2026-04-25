@@ -1,0 +1,82 @@
+{
+  "id": "ADMIN_COLLECTION_LOCATIONS_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/collection-locations",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/collectionLocation.controller.js",
+    "handlerFunction": "listAll",
+    "serviceFiles": ["src/services/collectionLocation.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/utils/pagination.js"]
+  },
+  "summary": "List all collection locations (Admin).",
+  "description": "Retrieves a paginated list of all collection locations, active and inactive.",
+  "howItWorks": [
+    "Parses pagination query parameters.",
+    "Calls collectionLocationService.listAll.",
+    "Formats the response using paginatedResponse utility."
+  ],
+  "tags": ["admin", "collection-locations"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [
+      { "name": "page", "type": "number", "required": false },
+      { "name": "limit", "type": "number", "required": false }
+    ],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "data": ["array of location objects"],
+        "meta": { "total": "number", "page": "number", "limit": "number", "totalPages": "number" }
+      }
+    },
+    "errorStatusCodes": [401, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["CollectionLocation"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

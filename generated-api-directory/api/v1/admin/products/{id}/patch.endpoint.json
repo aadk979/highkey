@@ -1,0 +1,111 @@
+{
+  "id": "ADMIN_PRODUCTS_ID_PATCH",
+  "method": "PATCH",
+  "path": "/api/v1/admin/products/{id}",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "update",
+    "serviceFiles": ["src/services/product.service.js"],
+    "validatorFiles": ["src/validators/product.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Update product.",
+  "description": "Updates an existing product's details. Only provided fields are updated.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Validates the incoming payload against updateProductSchema.",
+    "Calls productService.update.",
+    "Updates the Product record in the database.",
+    "Generates an audit log for the action.",
+    "Returns the updated product."
+  ],
+  "tags": ["admin", "products"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      {
+        "name": "id",
+        "type": "string",
+        "required": true,
+        "description": "The unique UUID of the product."
+      }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "name": "string optional",
+        "slug": "string optional",
+        "description": "string optional",
+        "productType": "string enum (base, accessory) optional",
+        "isCustomizable": "boolean optional",
+        "basePriceCents": "number int optional",
+        "imageIds": "array of strings optional",
+        "isActive": "boolean optional"
+      },
+      "schemaSource": "updateProductSchema in src/validators/product.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": { "id": "uuid" },
+        "queryParams": {},
+        "headers": {},
+        "body": {
+          "basePriceCents": 21000
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": { "id": "string", "name": "string", "basePriceCents": "number" }
+    },
+    "errorStatusCodes": [400, 401, 404, 409, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [
+    "Updates Product record.",
+    "Creates AuditLog record."
+  ],
+  "dependencies": {
+    "database": ["Product", "AuditLog"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    { "statusCode": 404, "condition": "Product not found", "source": "productService" },
+    { "statusCode": 409, "condition": "Slug already in use", "source": "productService" }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": true,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

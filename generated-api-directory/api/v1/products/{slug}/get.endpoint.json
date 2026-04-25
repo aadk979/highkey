@@ -1,0 +1,122 @@
+{
+  "id": "PUBLIC_PRODUCTS_SLUG_GET",
+  "method": "GET",
+  "path": "/api/v1/products/{slug}",
+  "source": {
+    "routeFile": "src/routes/public.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "getBySlug",
+    "serviceFiles": ["src/services/product.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": []
+  },
+  "summary": "Get product by slug.",
+  "description": "Retrieves a single active product by its unique URL slug for public viewing.",
+  "howItWorks": [
+    "Extracts slug from path parameters.",
+    "Calls productService.getBySlug with the provided slug.",
+    "Returns the product object if found."
+  ],
+  "tags": ["products", "public"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Publicly accessible."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      {
+        "name": "slug",
+        "type": "string",
+        "required": true,
+        "description": "The unique URL slug of the product."
+      }
+    ],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {
+          "slug": "custom-mechanical-keyboard"
+        },
+        "queryParams": {},
+        "headers": {},
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "name": "string",
+        "slug": "string",
+        "description": "string",
+        "basePriceCents": "number",
+        "isActive": "boolean"
+      }
+    },
+    "errorStatusCodes": [404, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "id": "123e4567-e89b-12d3-a456-426614174000",
+          "name": "Custom Mechanical Keyboard",
+          "slug": "custom-mechanical-keyboard",
+          "description": "A high quality custom keyboard.",
+          "basePriceCents": 15000,
+          "isActive": true
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Product"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 404,
+      "condition": "Product not found or not active",
+      "source": "service inference"
+    }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "404 error response is inferred assuming the service throws a NotFoundError when the slug is invalid.",
+    "Exact product body is an inferred representative object."
+  ]
+}

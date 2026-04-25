@@ -1,0 +1,57 @@
+{
+  "id": "ADMIN_ORDERS_ID_REFUNDS_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/orders/{id}/refunds",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/routes/admin.routes.js",
+    "handlerFunction": "inline",
+    "serviceFiles": ["src/services/refund.service.js"],
+    "validatorFiles": ["src/validators/adminOrder.validator.js"],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/middlewares/role.middleware.js", "src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Initiate order refund.",
+  "description": "Initiates a full or partial refund for a paid order via Stripe.",
+  "howItWorks": [
+    "Requires super_admin role.",
+    "Validates refund payload.",
+    "Calls refundService.createRefund.",
+    "Communicates with Stripe API to execute refund.",
+    "Records the pending refund in DB.",
+    "Generates audit log."
+  ],
+  "tags": ["admin", "orders", "finance"],
+  "visibility": "admin",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": ["super_admin"], "permissions": [], "ownershipRequired": false, "details": "SEC-014 restricts this financial endpoint to super_admin only." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "amountCents": "number optional",
+        "full": "boolean optional",
+        "reason": "string enum (requested_by_customer, duplicate, fraudulent, other) default requested_by_customer",
+        "note": "string max 500 optional"
+      },
+      "schemaSource": "refundSchema in src/validators/adminOrder.validator.js",
+      "notes": []
+    },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string", "status": "string" } },
+    "errorStatusCodes": [400, 401, 403, 404, 422, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Calls Stripe Refunds API", "Creates PaymentRefund record", "Creates AuditLog record" ],
+  "dependencies": { "database": ["PaymentRefund", "AuditLog", "Order"], "externalServices": ["Stripe API"], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 403, "condition": "Missing super_admin role", "source": "role middleware" } ],
+  "securityNotes": [ "SEC-014 enforces strict role checks." ],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}

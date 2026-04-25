@@ -1,0 +1,119 @@
+{
+  "id": "ADMIN_AUTH_BOOTSTRAP_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/auth/bootstrap",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/auth.controller.js",
+    "handlerFunction": "bootstrapAdmin",
+    "serviceFiles": ["src/services/auth.service.js"],
+    "validatorFiles": ["src/validators/auth.validator.js"],
+    "middlewareFiles": ["src/middlewares/validate.middleware.js"]
+  },
+  "summary": "Bootstrap the first super admin.",
+  "description": "Creates the initial super admin account for the system. Fails if any admin accounts already exist.",
+  "howItWorks": [
+    "Validates the incoming payload.",
+    "Checks the database to ensure no AdminAccount exists.",
+    "If none exist, hashes the password and creates a new AdminAccount with 'super_admin' role.",
+    "Returns the created admin details."
+  ],
+  "tags": ["admin", "auth", "setup"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "Publicly accessible but only works once when the database is empty."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Strict auth rate limiter applies (5 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": true,
+      "contentType": "application/json",
+      "schema": {
+        "email": "string (email)",
+        "password": "string (min 8, max 128)",
+        "name": "string (min 1, max 255)"
+      },
+      "schemaSource": "bootstrapSchema in src/validators/auth.validator.js",
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": {
+          "email": "owner@highkey.com",
+          "password": "securepassword123",
+          "name": "System Owner"
+        }
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [201],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "email": "string",
+        "name": "string",
+        "role": "string"
+      }
+    },
+    "errorStatusCodes": [400, 403, 422, 429, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 201,
+        "body": {
+          "id": "uuid",
+          "email": "owner@highkey.com",
+          "name": "System Owner",
+          "role": "super_admin"
+        }
+      }
+    ]
+  },
+  "sideEffects": [
+    "Creates the first AdminAccount record in the database."
+  ],
+  "dependencies": {
+    "database": ["AdminAccount"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 403,
+      "condition": "Admin accounts already exist",
+      "source": "authService"
+    }
+  ],
+  "securityNotes": [
+    "Once an admin is created, this endpoint is permanently disabled."
+  ],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": []
+}

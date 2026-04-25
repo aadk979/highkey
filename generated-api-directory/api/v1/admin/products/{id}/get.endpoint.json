@@ -1,0 +1,132 @@
+{
+  "id": "ADMIN_PRODUCTS_ID_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/products/{id}",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/product.controller.js",
+    "handlerFunction": "getById",
+    "serviceFiles": ["src/services/product.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Get product by ID.",
+  "description": "Retrieves the details of a single product by its unique database ID.",
+  "howItWorks": [
+    "Authenticates the request via Bearer JWT.",
+    "Extracts the ID from the path parameters.",
+    "Calls productService.getById to fetch the product from the database.",
+    "Returns the product object."
+  ],
+  "tags": ["admin", "products"],
+  "visibility": "authenticated",
+  "authentication": {
+    "required": true,
+    "type": "bearer-jwt",
+    "details": "Requires a valid JWT access token in the Authorization header."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "Available to all authenticated admins."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [
+      {
+        "name": "id",
+        "type": "string",
+        "required": true,
+        "description": "The unique UUID of the product."
+      }
+    ],
+    "queryParams": [],
+    "headers": [
+      {
+        "name": "Authorization",
+        "type": "string",
+        "required": true,
+        "description": "Bearer <token>"
+      }
+    ],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Typical Request",
+        "pathParams": {
+          "id": "123e4567-e89b-12d3-a456-426614174000"
+        },
+        "queryParams": {},
+        "headers": {
+          "Authorization": "Bearer eyJhb..."
+        },
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "id": "string",
+        "name": "string",
+        "slug": "string",
+        "description": "string",
+        "basePriceCents": "number",
+        "isActive": "boolean"
+      }
+    },
+    "errorStatusCodes": [401, 404, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "id": "123e4567-e89b-12d3-a456-426614174000",
+          "name": "Custom Mechanical Keyboard",
+          "slug": "custom-mechanical-keyboard",
+          "description": "A high quality custom keyboard.",
+          "basePriceCents": 15000,
+          "isActive": true
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Product"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 404,
+      "condition": "Product not found",
+      "source": "service inference"
+    }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": false,
+    "notes": []
+  },
+  "inferenceNotes": [
+    "404 error response is inferred assuming the service throws a NotFoundError when the ID is invalid.",
+    "Exact product body is an inferred representative object."
+  ]
+}

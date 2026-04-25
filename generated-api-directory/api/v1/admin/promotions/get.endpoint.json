@@ -1,0 +1,53 @@
+{
+  "id": "ADMIN_PROMOTIONS_GET",
+  "method": "GET",
+  "path": "/api/v1/admin/promotions",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/promotion.controller.js",
+    "handlerFunction": "listAll",
+    "serviceFiles": ["src/services/promotion.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js", "src/utils/pagination.js"]
+  },
+  "summary": "List all promotions (Admin).",
+  "description": "Retrieves a paginated list of all promotions, active and inactive.",
+  "howItWorks": [
+    "Parses pagination query parameters.",
+    "Calls promotionService.listAll.",
+    "Formats response with paginatedResponse."
+  ],
+  "tags": ["admin", "promotions"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [],
+    "queryParams": [
+      { "name": "page", "type": "number", "required": false },
+      { "name": "limit", "type": "number", "required": false }
+    ],
+    "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "data": ["array of promotion objects"],
+        "meta": { "total": "number", "page": "number", "limit": "number", "totalPages": "number" }
+      }
+    },
+    "errorStatusCodes": [401, 500],
+    "examples": []
+  },
+  "sideEffects": [],
+  "dependencies": { "database": ["Promotion"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [],
+  "securityNotes": [],
+  "observability": { "auditLogged": false, "requestIdUsed": false, "notes": [] },
+  "inferenceNotes": []
+}

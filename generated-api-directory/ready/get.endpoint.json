@@ -1,0 +1,110 @@
+{
+  "id": "PUBLIC_READY_GET",
+  "method": "GET",
+  "path": "/ready",
+  "source": {
+    "routeFile": "src/app.js",
+    "handlerFile": "src/app.js",
+    "handlerFunction": "inline",
+    "serviceFiles": ["src/config/prisma.js"],
+    "validatorFiles": [],
+    "middlewareFiles": []
+  },
+  "summary": "Readiness check endpoint.",
+  "description": "Checks if the server is ready to accept traffic by verifying the database connection.",
+  "howItWorks": [
+    "Executes a simple SELECT 1 query against the database using Prisma.",
+    "If the query succeeds, returns 200 OK.",
+    "If the query fails, returns 503 Service Unavailable."
+  ],
+  "tags": ["system", "health"],
+  "visibility": "public",
+  "authentication": {
+    "required": false,
+    "type": "none",
+    "details": "No authentication required."
+  },
+  "authorization": {
+    "roles": [],
+    "permissions": [],
+    "ownershipRequired": false,
+    "details": "None."
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "details": "Global rate limiter applies (500 req/15min).",
+    "scope": "ip"
+  },
+  "request": {
+    "pathParams": [],
+    "queryParams": [],
+    "headers": [],
+    "cookies": [],
+    "body": {
+      "required": false,
+      "contentType": null,
+      "schema": {},
+      "schemaSource": null,
+      "notes": []
+    },
+    "examples": [
+      {
+        "name": "Minimal Request",
+        "pathParams": {},
+        "queryParams": {},
+        "headers": {},
+        "body": null
+      }
+    ]
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": {
+      "type": "object",
+      "shape": {
+        "status": "string",
+        "db": "string"
+      }
+    },
+    "errorStatusCodes": [429, 503, 500],
+    "examples": [
+      {
+        "name": "Typical Success",
+        "statusCode": 200,
+        "body": {
+          "status": "ready",
+          "db": "connected"
+        }
+      },
+      {
+        "name": "Database Disconnected",
+        "statusCode": 503,
+        "body": {
+          "status": "not ready",
+          "db": "disconnected"
+        }
+      }
+    ]
+  },
+  "sideEffects": [],
+  "dependencies": {
+    "database": ["Prisma Client"],
+    "externalServices": [],
+    "queues": [],
+    "cache": []
+  },
+  "errors": [
+    {
+      "statusCode": 503,
+      "condition": "Database connection query fails",
+      "source": "route handler"
+    }
+  ],
+  "securityNotes": [],
+  "observability": {
+    "auditLogged": false,
+    "requestIdUsed": true,
+    "notes": ["Logs incoming request via Pino logger."]
+  },
+  "inferenceNotes": []
+}

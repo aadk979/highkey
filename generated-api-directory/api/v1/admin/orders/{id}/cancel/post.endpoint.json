@@ -1,0 +1,45 @@
+{
+  "id": "ADMIN_ORDERS_ID_CANCEL_POST",
+  "method": "POST",
+  "path": "/api/v1/admin/orders/{id}/cancel",
+  "source": {
+    "routeFile": "src/routes/admin.routes.js",
+    "handlerFile": "src/controllers/order.controller.js",
+    "handlerFunction": "cancelOrder",
+    "serviceFiles": ["src/services/order.service.js"],
+    "validatorFiles": [],
+    "middlewareFiles": ["src/middlewares/auth.middleware.js"]
+  },
+  "summary": "Cancel order.",
+  "description": "Cancels an order and automatically releases any reserved stock.",
+  "howItWorks": [
+    "Calls orderService.cancelOrder.",
+    "Verifies order is in a cancellable state.",
+    "Updates order status to cancelled.",
+    "Restores product stock atomically.",
+    "Generates audit log."
+  ],
+  "tags": ["admin", "orders"],
+  "visibility": "authenticated",
+  "authentication": { "required": true, "type": "bearer-jwt", "details": "Requires JWT." },
+  "authorization": { "roles": [], "permissions": [], "ownershipRequired": false, "details": "All admins." },
+  "rateLimiting": { "enabled": true, "details": "Global rate limiter applies.", "scope": "ip" },
+  "request": {
+    "pathParams": [{ "name": "id", "type": "string", "required": true }],
+    "queryParams": [], "headers": [], "cookies": [],
+    "body": { "required": false, "contentType": null, "schema": {}, "schemaSource": null, "notes": [] },
+    "examples": []
+  },
+  "response": {
+    "successStatusCodes": [200],
+    "successBody": { "type": "object", "shape": { "id": "string", "status": "string" } },
+    "errorStatusCodes": [400, 401, 404, 500],
+    "examples": []
+  },
+  "sideEffects": [ "Updates Order status", "Increments Stock records", "Creates AuditLog record" ],
+  "dependencies": { "database": ["Order", "Stock", "AuditLog"], "externalServices": [], "queues": [], "cache": [] },
+  "errors": [ { "statusCode": 400, "condition": "Order cannot be cancelled in its current state", "source": "service" } ],
+  "securityNotes": [],
+  "observability": { "auditLogged": true, "requestIdUsed": true, "notes": [] },
+  "inferenceNotes": []
+}
