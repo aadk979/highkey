@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HighKey API Docs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .method-GET { color: #3b82f6; background-color: #eff6ff; border-color: #bfdbfe; }
+        .method-POST { color: #10b981; background-color: #ecfdf5; border-color: #a7f3d0; }
+        .method-PATCH { color: #f59e0b; background-color: #fffbeb; border-color: #fde68a; }
+        .method-DELETE { color: #ef4444; background-color: #fef2f2; border-color: #fecaca; }
+        
+        .method-badge-GET { background-color: #3b82f6; color: white; }
+        .method-badge-POST { background-color: #10b981; color: white; }
+        .method-badge-PATCH { background-color: #f59e0b; color: white; }
+        .method-badge-DELETE { background-color: #ef4444; color: white; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 h-screen flex overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-80 bg-white border-r border-gray-200 flex flex-col h-full overflow-hidden shadow-sm z-10">
+        <div class="p-5 border-b border-gray-200 shrink-0 bg-white">
+            <h1 class="text-xl font-bold text-indigo-600 flex items-center tracking-tight">
+                <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                HighKey API
+            </h1>
+            <input type="text" id="searchInput" placeholder="Search endpoints..." class="mt-4 w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm transition-shadow">
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 bg-gray-50/50 custom-scrollbar" id="sidebarNav">
+            <!-- Populated by JS -->
+            <div class="flex justify-center mt-10">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 h-full overflow-y-auto bg-gray-50 p-8 custom-scrollbar relative" id="mainContent">
+        <div class="flex flex-col items-center justify-center h-full text-gray-400">
+            <svg class="w-16 h-16 mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <p class="text-lg font-medium">Select an endpoint to view details</p>
+        </div>
+    </main>
+
+    <script>
+        let endpointsData = [];
+        let indexData = {};
+
+        async function init() {
+            try {
+                const res = await fetch('/api/docs/index');
+                if (!res.ok) throw new Error('Failed to load catalog');
+                indexData = await res.json();
+                endpointsData = indexData.endpoints || [];
+                renderSidebar(endpointsData);
+                
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    const query = e.target.value.toLowerCase();
+                    const filtered = endpointsData.filter(ep => 
+                        ep.path.toLowerCase().includes(query) || 
+                        ep.id.toLowerCase().includes(query) ||
+                        (ep.tags && ep.tags.some(t => t.toLowerCase().includes(query)))
+                    );
+                    renderSidebar(filtered);
+                });
+            } catch (error) {
+                document.getElementById('sidebarNav').innerHTML = `<div class="text-red-500 text-sm p-4">Error loading API catalog: ${error.message}</div>`;
+            }
+        }
+
+        function renderSidebar(endpoints) {
+            const nav = document.getElementById('sidebarNav');
+            nav.innerHTML = '';
+            
+            if (endpoints.length === 0) {
+                nav.innerHTML = '<div class="text-gray-500 text-sm italic text-center mt-8">No endpoints found.</div>';
+                return;
+            }
+
+            // Group logic
+            const groups = {};
+            endpoints.forEach(ep => {
+                let parts = ep.path.split('/');
+                let groupName = parts[1] === 'api' ? (parts[2] + ' ' + (parts[3] || '')) : parts[1];
+                if (ep.path.includes('/admin/')) groupName = 'Admin ' + (parts[4] || '');
+                else if (ep.path.includes('/webhooks/')) groupName = 'Webhooks';
+                else if (parts[3] === 'checkout') groupName = 'Checkout';
+                else if (parts[3] === 'orders') groupName = 'Orders';
+                else if (parts[3] === 'products') groupName = 'Products';
+                else if (parts[3] === 'collection-locations') groupName = 'Locations';
+                else groupName = 'System';
+                
+                groupName = groupName.charAt(0).toUpperCase() + groupName.slice(1);
+                
+                if (!groups[groupName]) groups[groupName] = [];
+                groups[groupName].push(ep);
+            });
+
+            for (const [group, eps] of Object.entries(groups)) {
+                const groupEl = document.createElement('div');
+                groupEl.className = 'mb-6';
+                
+                const groupTitle = document.createElement('h3');
+                groupTitle.className = 'text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3 px-2';
+                groupTitle.textContent = group;
+                groupEl.appendChild(groupTitle);
+                
+                const list = document.createElement('ul');
+                list.className = 'space-y-1.5';
+                
+                eps.forEach(ep => {
+                    const item = document.createElement('li');
+                    item.className = `flex flex-col cursor-pointer bg-white hover:bg-indigo-50 rounded-lg p-2.5 transition-all duration-200 border border-gray-100 hover:border-indigo-100 shadow-sm hover:shadow group`;
+                    item.onclick = () => loadEndpoint(ep.file, item);
+                    
+                    const methodSpan = document.createElement('span');
+                    methodSpan.className = `text-[10px] font-bold px-1.5 py-0.5 rounded border method-${ep.method} inline-block w-max mb-1.5`;
+                    methodSpan.textContent = ep.method;
+                    
+                    const pathSpan = document.createElement('span');
+                    pathSpan.className = 'text-xs font-medium text-gray-700 break-all group-hover:text-indigo-700 transition-colors';
+                    pathSpan.textContent = ep.path;
+                    
+                    item.appendChild(methodSpan);
+                    item.appendChild(pathSpan);
+                    list.appendChild(item);
+                });
+                
+                groupEl.appendChild(list);
+                nav.appendChild(groupEl);
+            }
+        }
+
+        async function loadEndpoint(filePath, element) {
+            // Highlight active sidebar item
+            document.querySelectorAll('#sidebarNav li').forEach(li => {
+                li.classList.remove('ring-2', 'ring-indigo-500', 'border-transparent');
+                li.classList.add('border-gray-100');
+            });
+            if (element) {
+                element.classList.add('ring-2', 'ring-indigo-500', 'border-transparent');
+                element.classList.remove('border-gray-100');
+            }
+
+            const main = document.getElementById('mainContent');
+            main.innerHTML = '<div class="flex items-center justify-center h-full"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div></div>';
+            
+            try {
+                const res = await fetch(`/api/docs/file?file=${encodeURIComponent(filePath)}`);
+                if (!res.ok) throw new Error('Failed to load endpoint details');
+                const data = await res.json();
+                renderEndpoint(data);
+            } catch (error) {
+                main.innerHTML = `<div class="p-6 bg-red-50 border border-red-100 text-red-600 rounded-xl flex items-center shadow-sm max-w-2xl mx-auto mt-10">
+                    <svg class="w-6 h-6 mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div>
+                        <h3 class="font-bold">Error loading details</h3>
+                        <p class="text-sm mt-1">${error.message}</p>
+                    </div>
+                </div>`;
+            }
+        }
+
+        function renderEndpoint(data) {
+            const main = document.getElementById('mainContent');
+            
+            const renderParams = (params, title) => {
+                if (!params || params.length === 0) return '';
+                let rows = params.map(p => `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-3 px-4 font-mono text-sm text-gray-900 border-b border-gray-100">
+                            ${p.name}
+                            ${p.required ? '<span class="text-red-500 ml-1" title="Required">*</span>' : ''}
+                        </td>
+                        <td class="py-3 px-4 text-sm text-gray-500 font-mono border-b border-gray-100">${p.type}</td>
+                        <td class="py-3 px-4 text-sm text-gray-600 border-b border-gray-100">${p.description || '-'}</td>
+                    </tr>
+                `).join('');
+                
+                return `
+                    <div class="mb-10">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            ${title}
+                        </h3>
+                        <div class="overflow-hidden rounded-xl border border-gray-200 shadow-sm bg-white">
+                            <table class="min-w-full text-left border-collapse">
+                                <thead class="bg-gray-50/80 border-b border-gray-200">
+                                    <tr>
+                                        <th class="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-1/4">Name</th>
+                                        <th class="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-1/4">Type</th>
+                                        <th class="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rows}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            };
+
+            const renderJson = (obj) => {
+                if (!obj) return '';
+                return `<pre class="bg-[#1e1e1e] text-green-400 p-5 rounded-xl overflow-x-auto text-sm font-mono shadow-inner border border-gray-800 mt-3 leading-relaxed">${JSON.stringify(obj, null, 2)}</pre>`;
+            };
+
+            main.innerHTML = `
+                <div class="max-w-5xl mx-auto pb-20 animate-fade-in">
+                    <!-- Header Area -->
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 mb-10 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 method-badge-${data.method}"></div>
+                        
+                        <div class="flex items-center space-x-4 mb-4 mt-2">
+                            <span class="px-3.5 py-1.5 text-sm font-bold rounded-lg method-badge-${data.method} shadow-sm tracking-wide">${data.method}</span>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-mono tracking-tight break-all">${data.path}</h2>
+                        </div>
+                        
+                        <p class="text-xl text-gray-600 mb-6 font-medium">${data.summary || 'No summary provided.'}</p>
+
+                        <div class="flex flex-wrap gap-2 pt-4 border-t border-gray-100">
+                            ${data.tags?.map(t => `<span class="px-3 py-1 bg-gray-100 text-gray-700 text-xs rounded-lg font-semibold tracking-wide uppercase shadow-sm border border-gray-200">${t}</span>`).join('') || ''}
+                            ${data.visibility ? `
+                                <span class="px-3 py-1 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs rounded-lg font-semibold tracking-wide uppercase flex items-center shadow-sm">
+                                    <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                    ${data.visibility}
+                                </span>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Overview Section -->
+                    <div class="mb-10">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            Overview
+                        </h3>
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                            <p class="text-gray-600 leading-relaxed text-[15px]">${data.description || 'No detailed description available.'}</p>
+                            
+                            ${data.howItWorks && data.howItWorks.length > 0 ? `
+                                <div class="mt-6 p-4 bg-blue-50/50 rounded-lg border border-blue-100">
+                                    <h4 class="text-sm font-bold text-blue-900 mb-3 flex items-center">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        Implementation Details
+                                    </h4>
+                                    <ul class="space-y-2">
+                                        ${data.howItWorks.map(h => `
+                                            <li class="flex items-start">
+                                                <span class="text-blue-500 mr-2 mt-1 shrink-0">•</span>
+                                                <span class="text-sm text-gray-700">${h}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Auth Section -->
+                    ${data.authentication?.required ? `
+                        <div class="mb-10">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                                <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                                Security
+                            </h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-start">
+                                    <div class="p-2 bg-indigo-100 text-indigo-600 rounded-lg mr-4 shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-900 text-sm mb-1">Authentication</h4>
+                                        <p class="text-sm text-gray-600">${data.authentication.details || data.authentication.type}</p>
+                                    </div>
+                                </div>
+                                ${data.authorization?.details ? `
+                                <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-start">
+                                    <div class="p-2 bg-purple-100 text-purple-600 rounded-lg mr-4 shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-900 text-sm mb-1">Authorization</h4>
+                                        <p class="text-sm text-gray-600">${data.authorization.details}</p>
+                                    </div>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Parameters -->
+                    ${renderParams(data.request?.pathParams, 'Path Parameters')}
+                    ${renderParams(data.request?.queryParams, 'Query Parameters')}
+                    ${renderParams(data.request?.headers, 'Headers')}
+
+                    <!-- Request Body -->
+                    ${data.request?.body?.schema && Object.keys(data.request.body.schema).length > 0 ? `
+                        <div class="mb-10">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                                <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                                Request Body
+                            </h3>
+                            <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+                                <div class="text-sm font-semibold text-gray-700 mb-3 flex items-center justify-between">
+                                    <span>Schema Definition</span>
+                                    ${data.request.body.contentType ? `<span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-mono">${data.request.body.contentType}</span>` : ''}
+                                </div>
+                                ${renderJson(data.request.body.schema)}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Responses -->
+                    <div class="mb-10">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            Responses
+                        </h3>
+                        <div class="space-y-6">
+                            ${data.response?.examples?.map(ex => {
+                                const isSuccess = String(ex.statusCode).startsWith('2');
+                                const statusColor = isSuccess ? 'text-green-600 bg-green-50 border-green-200' 
+                                    : String(ex.statusCode).startsWith('4') ? 'text-yellow-600 bg-yellow-50 border-yellow-200' 
+                                    : 'text-red-600 bg-red-50 border-red-200';
+                                const dotColor = isSuccess ? 'bg-green-500' : String(ex.statusCode).startsWith('4') ? 'bg-yellow-500' : 'bg-red-500';
+                                
+                                return `
+                                <div class="border border-gray-200 rounded-xl overflow-hidden shadow-sm bg-white">
+                                    <div class="px-5 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50/50">
+                                        <div class="flex items-center space-x-3">
+                                            <span class="w-2.5 h-2.5 rounded-full ${dotColor} shadow-sm"></span>
+                                            <span class="font-bold text-lg ${statusColor.split(' ')[0]}">${ex.statusCode}</span>
+                                            <span class="text-sm font-medium text-gray-600 px-2 py-0.5 rounded border ${statusColor.split(' ')[2]} ${statusColor.split(' ')[1]}">${ex.name || 'Response Example'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-5">
+                                        ${ex.body ? renderJson(ex.body).replace('mt-3', 'mt-0') : '<div class="text-sm text-gray-500 italic bg-gray-50 p-4 rounded-lg border border-gray-100">Empty response body</div>'}
+                                    </div>
+                                </div>
+                            `}).join('') || '<div class="p-6 bg-white border border-gray-200 rounded-xl text-center text-gray-500 shadow-sm">No response examples documented.</div>'}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        init();
+    </script>
+    <style>
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</body>
+</html>
