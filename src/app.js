@@ -1,6 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
 const env = require('./config/env');
@@ -18,6 +19,9 @@ app.use(cors({ origin: env.corsOrigin, credentials: true }));
 
 // ── Request ID ──
 app.use(requestId);
+
+// ── Cookie parsing ──
+app.use(cookieParser());
 
 // ── Set request ID on response for tracing ──
 app.use((req, res, next) => {

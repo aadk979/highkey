@@ -2,29 +2,47 @@ const productModel = require('../models/product.model');
 const { writeAuditLog } = require('./audit.service');
 const { NotFoundError, BadRequestError } = require('../utils/errors');
 const { AuditActorType, AuditEntityType } = require('../constants/enums');
+const imageService = require('./image.service');
+const env = require('../config/env');
+
+async function attachImageUrls(product) {
+  if (!product) return product;
+  if (product.imageIds && product.imageIds.length > 0) {
+    const urls = await imageService.getImageUrls(product.id);
+    product.imageIds = product.imageIds.map(id => {
+      const u = urls.find(x => x.id === id);
+      return u ? u.url : `${env.serverUrl}/uploads/products/${product.id}/${id}`;
+    });
+  }
+  return product;
+}
 
 async function listActive(query) {
   const where = {};
   if (query.type) where.productType = query.type;
-  return productModel.findActiveList({ where, skip: query.skip, take: query.limit });
+  const result = await productModel.findActiveList({ where, skip: query.skip, take: query.limit });
+  await Promise.all(result.data.map(attachImageUrls));
+  return result;
 }
 
 async function listAll(query) {
   const where = {};
   if (query.type) where.productType = query.type;
-  return productModel.findAllList({ where, skip: query.skip, take: query.limit });
+  const result = await productModel.findAllList({ where, skip: query.skip, take: query.limit });
+  await Promise.all(result.data.map(attachImageUrls));
+  return result;
 }
 
 async function getBySlug(slug) {
   const product = await productModel.findBySlug(slug);
   if (!product) throw new NotFoundError('Product not found');
-  return product;
+  return attachImageUrls(product);
 }
 
 async function getById(id) {
   const product = await productModel.findById(id);
   if (!product) throw new NotFoundError('Product not found');
-  return product;
+  return attachImageUrls(product);
 }
 
 async function create(data, meta = {}) {
@@ -42,7 +60,7 @@ async function create(data, meta = {}) {
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
-  return product;
+  return attachImageUrls(product);
 }
 
 async function update(id, data, meta = {}) {
@@ -62,7 +80,7 @@ async function update(id, data, meta = {}) {
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
-  return product;
+  return attachImageUrls(product);
 }
 
 async function setActive(id, isActive, meta = {}) {
@@ -79,7 +97,7 @@ async function setActive(id, isActive, meta = {}) {
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
-  return product;
+  return attachImageUrls(product);
 }
 
 module.exports = { listActive, listAll, getBySlug, getById, create, update, setActive };

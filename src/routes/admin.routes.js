@@ -30,13 +30,13 @@ const { refundSchema } = require('../validators/adminOrder.validator');
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5 });
 
 router.post('/auth/login', authLimiter, validate(loginSchema), authController.login);
-router.post('/auth/refresh', authLimiter, validate(refreshSchema), authController.refresh);
+router.post('/auth/refresh', authLimiter, authController.refresh);
 router.post('/auth/bootstrap', authLimiter, validate(bootstrapSchema), authController.bootstrapAdmin);
 
 // ── All routes below require auth ──
 router.use(authenticate);
 
-router.post('/auth/logout', validate(logoutSchema), authController.logout);
+router.post('/auth/logout', authController.logout);
 router.get('/auth/me', authController.me);
 // SEC-034: Password change endpoint
 router.patch('/auth/password', validate(changePasswordSchema), authController.changePassword);

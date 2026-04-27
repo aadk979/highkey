@@ -43,12 +43,12 @@ function invalidateAccountCache(accountId) {
  * (cached with a 30-second TTL to balance security and performance).
  */
 async function authenticate(req, _res, next) {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    throw new UnauthorizedError('Missing or invalid authorization header');
+  const token = req.cookies?.accessToken || (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : null);
+  
+  if (!token) {
+    throw new UnauthorizedError('Missing access token');
   }
 
-  const token = header.slice(7);
   const payload = verifyAccessToken(token);
   if (!payload) {
     throw new UnauthorizedError('Invalid or expired access token');

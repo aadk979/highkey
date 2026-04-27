@@ -23,6 +23,8 @@ const env = {
 
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB, 10) || 5,
+
+  serverUrl: process.env.SERVER_URL || `http://localhost:${process.env.PORT || 4000}`,
 };
 
 // Validate required vars in production

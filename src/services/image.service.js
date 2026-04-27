@@ -142,7 +142,7 @@ async function uploadImages(productId, files) {
     uploadedImages: files.map((f) => ({
       id: path.basename(f.filename, path.extname(f.filename)),
       filename: f.filename,
-      url: `/uploads/products/${productId}/${f.filename}`,
+      url: `${env.serverUrl}/uploads/products/${productId}/${f.filename}`,
     })),
     totalImages: updatedIds.length,
   };
@@ -200,7 +200,7 @@ async function getImageUrls(productId) {
       if (match) {
         urls.push({
           id: imageId,
-          url: `/uploads/products/${productId}/${match}`,
+          url: `${env.serverUrl}/uploads/products/${productId}/${match}`,
         });
       }
     }

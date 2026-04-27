@@ -136,6 +136,7 @@ async function createSession(payload, meta = {}) {
   try {
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      payment_method_types: ["paynow", "grabpay", "card" ],
       client_reference_id: order.id,
       customer_email: order.customerEmail,
       line_items: quote.stripeLineItems,
