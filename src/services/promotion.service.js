@@ -1,25 +1,40 @@
 const promotionModel = require('../models/promotion.model');
 const { writeAuditLog } = require('./audit.service');
-const { NotFoundError, BadRequestError } = require('../utils/errors');
+const { NotFoundError } = require('../utils/errors');
 const { AuditActorType, AuditEntityType } = require('../constants/enums');
 const { normalizePhone, normalizeCountryCode } = require('../utils/phone');
+const cache = require('../utils/cache');
+
+const TTL = 5 * 60 * 1000;
 
 async function listActive(query) {
-  return promotionModel.findActiveList({ skip: query.skip, take: query.limit });
+  const key = `promotion:active:${query.skip}:${query.limit}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const result = await promotionModel.findActiveList({ skip: query.skip, take: query.limit });
+  return cache.set(key, result, TTL);
 }
 
 async function listAll(query) {
-  return promotionModel.findAllList({ skip: query.skip, take: query.limit });
+  const key = `promotion:all:${query.skip}:${query.limit}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const result = await promotionModel.findAllList({ skip: query.skip, take: query.limit });
+  return cache.set(key, result, TTL);
 }
 
 async function getById(id) {
+  const key = `promotion:id:${id}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
   const promo = await promotionModel.findById(id);
   if (!promo) throw new NotFoundError('Promotion not found');
-  return promo;
+  return cache.set(key, promo, TTL);
 }
 
 async function create(data, meta = {}) {
   const promo = await promotionModel.create(data);
+  cache.flush('promotion:');
   await writeAuditLog({
     actorType: AuditActorType.ADMIN,
     accountId: meta.accountId,
@@ -39,6 +54,7 @@ async function create(data, meta = {}) {
 async function update(id, data, meta = {}) {
   const before = await getById(id);
   const promo = await promotionModel.updateById(id, data);
+  cache.flush('promotion:');
   await writeAuditLog({
     actorType: AuditActorType.ADMIN,
     accountId: meta.accountId,
@@ -58,6 +74,7 @@ async function update(id, data, meta = {}) {
 
 async function setActive(id, isActive, meta = {}) {
   const promo = await promotionModel.updateById(id, { isActive });
+  cache.flush('promotion:');
   await writeAuditLog({
     actorType: AuditActorType.ADMIN,
     accountId: meta.accountId,
@@ -75,12 +92,18 @@ async function setActive(id, isActive, meta = {}) {
 
 /**
  * Validate and resolve a promotion for checkout.
- * Returns { promotion, applied: true, reason: null } or { promotion: null, applied: false, reason: '...' }
+ * The promotion record itself is served from cache; countUsageByPhone is always live.
  */
 async function resolveForCheckout(promotionId, { productIds, countryCode, phone }) {
   if (!promotionId) return { promotion: null, applied: false, reason: 'No promotion provided' };
 
-  const promo = await promotionModel.findById(promotionId);
+  const key = `promotion:id:${promotionId}`;
+  let promo = cache.get(key);
+  if (!promo) {
+    promo = await promotionModel.findById(promotionId);
+    if (promo) cache.set(key, promo, TTL);
+  }
+
   if (!promo || !promo.isActive) {
     return { promotion: null, applied: false, reason: 'Promotion not found or inactive' };
   }
@@ -90,14 +113,13 @@ async function resolveForCheckout(promotionId, { productIds, countryCode, phone 
     return { promotion: null, applied: false, reason: 'Promotion not in valid date range' };
   }
 
-  // Scope check: if product-specific, ensure at least one cart item matches
   if (!promo.storeWide && promo.productId) {
     if (!productIds.includes(promo.productId)) {
       return { promotion: null, applied: false, reason: 'Promotion not applicable to cart items' };
     }
   }
 
-  // Phone-limit check
+  // Phone-limit check — always hits the DB; must not be cached
   if (promo.trackByPhone && promo.usageLimit) {
     const normalizedPhone = normalizePhone(phone);
     const normalizedCode = normalizeCountryCode(countryCode);
@@ -111,10 +133,8 @@ async function resolveForCheckout(promotionId, { productIds, countryCode, phone 
 }
 
 /**
- * SEC-004: Transaction-safe promotion validation.
- * Re-validates the promotion phone-limit INSIDE a transaction to prevent
- * TOCTOU race conditions on concurrent checkout requests.
- * The count query runs under the transaction's snapshot isolation.
+ * SEC-004: Transaction-safe promotion validation (inside a DB transaction).
+ * Intentionally bypasses cache — must see the transaction's snapshot.
  */
 async function resolveForCheckoutInTx(tx, promotionId, { productIds, countryCode, phone }) {
   if (!promotionId) return { promotion: null, applied: false, reason: 'No promotion provided' };
@@ -135,7 +155,6 @@ async function resolveForCheckoutInTx(tx, promotionId, { productIds, countryCode
     }
   }
 
-  // Phone-limit check INSIDE the transaction
   if (promo.trackByPhone && promo.usageLimit) {
     const normalizedPhone = normalizePhone(phone);
     const normalizedCode = normalizeCountryCode(countryCode);

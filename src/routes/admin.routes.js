@@ -4,7 +4,8 @@ const router = express.Router();
 
 const { authenticate } = require('../middlewares/auth.middleware');
 const { requireRole } = require('../middlewares/role.middleware');
-const { validate } = require('../middlewares/validate.middleware');
+const { validate, validateQuery } = require('../middlewares/validate.middleware');
+const env = require('../config/env');
 
 // Controllers
 const authController = require('../controllers/auth.controller');
@@ -22,7 +23,7 @@ const { loginSchema, refreshSchema, logoutSchema, bootstrapSchema, changePasswor
 const { createProductSchema, updateProductSchema, adjustStockSchema } = require('../validators/product.validator');
 const { createLocationSchema, updateLocationSchema } = require('../validators/collectionLocation.validator');
 const { createPromotionSchema, updatePromotionSchema } = require('../validators/promotion.validator');
-const { updateStatusSchema } = require('../validators/order.validator');
+const { updateStatusSchema, listOrdersQuerySchema } = require('../validators/order.validator');
 const { refundSchema } = require('../validators/adminOrder.validator');
 
 // ── Auth (rate-limited, no JWT required) ──
@@ -31,7 +32,12 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5 });
 
 router.post('/auth/login', authLimiter, validate(loginSchema), authController.login);
 router.post('/auth/refresh', authLimiter, authController.refresh);
-router.post('/auth/bootstrap', authLimiter, validate(bootstrapSchema), authController.bootstrapAdmin);
+
+// Bootstrap is disabled in production unless BOOTSTRAP_ENABLED=true is explicitly set.
+// Remove the env flag once the initial super admin account is created.
+if (env.nodeEnv !== 'production' || env.bootstrapEnabled) {
+  router.post('/auth/bootstrap', authLimiter, validate(bootstrapSchema), authController.bootstrapAdmin);
+}
 
 // ── All routes below require auth ──
 router.use(authenticate);
@@ -87,7 +93,7 @@ router.patch('/promotions/:id/activate', promotionController.activate);
 router.patch('/promotions/:id/deactivate', promotionController.deactivate);
 
 // ── Orders ──
-router.get('/orders', orderController.listOrders);
+router.get('/orders', validateQuery(listOrdersQuerySchema), orderController.listOrders);
 router.get('/orders/:id', orderController.getById);
 router.patch('/orders/:id/status', validate(updateStatusSchema), orderController.updateStatus);
 router.post('/orders/:id/cancel', orderController.cancelOrder);

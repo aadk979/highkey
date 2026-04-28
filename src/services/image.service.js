@@ -6,6 +6,7 @@ const env = require('../config/env');
 const productModel = require('../models/product.model');
 const { NotFoundError, BadRequestError } = require('../utils/errors');
 const logger = require('../config/logger');
+const cache = require('../utils/cache');
 
 const imageCache = new Map();
 const IMAGE_CACHE_MAX_SIZE = 500;
@@ -130,8 +131,9 @@ async function uploadImages(productId, files) {
 
   await productModel.updateById(productId, { imageIds: updatedIds });
 
-  // Invalidate and cap cache size
+  // Invalidate image URL cache and product cache (product objects embed resolved URLs)
   imageCache.delete(productId);
+  cache.flush('product:');
   if (imageCache.size > IMAGE_CACHE_MAX_SIZE) {
     const oldest = imageCache.keys().next().value;
     imageCache.delete(oldest);
@@ -173,8 +175,9 @@ async function deleteImage(productId, imageId) {
   const updatedIds = product.imageIds.filter((id) => id !== imageId);
   await productModel.updateById(productId, { imageIds: updatedIds });
 
-  // Invalidate cache
+  // Invalidate image URL cache and product cache
   imageCache.delete(productId);
+  cache.flush('product:');
 
   return { productId, deletedImageId: imageId, remainingImages: updatedIds.length };
 }

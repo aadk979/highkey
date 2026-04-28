@@ -25,7 +25,8 @@ async function getByPublicToken(req, res) {
 // ── Admin ──
 async function listOrders(req, res) {
   const pag = parsePagination(req.query);
-  const { data, total } = await orderService.listOrders({ ...pag, ...req.query });
+  const { status, paymentStatus, email, phone, orderNumber, from, to } = req.query;
+  const { data, total } = await orderService.listOrders({ ...pag, status, paymentStatus, email, phone, orderNumber, from, to });
   res.json(paginatedResponse(data, total, pag));
 }
 

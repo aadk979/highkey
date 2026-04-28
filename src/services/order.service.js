@@ -4,6 +4,7 @@ const stockService = require('./stock.service');
 const { writeAuditLog } = require('./audit.service');
 const { NotFoundError, BadRequestError } = require('../utils/errors');
 const { AuditActorType, AuditEntityType, OrderStatus, PaymentStatus } = require('../constants/enums');
+const cache = require('../utils/cache');
 
 async function getById(id) {
   const order = await orderModel.findById(id);
@@ -90,7 +91,7 @@ async function cancelOrder(orderId, meta = {}) {
     throw new BadRequestError('Order is already cancelled or refunded');
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     // Restore stock for unpaid/unfulfilled orders
     if ([PaymentStatus.PENDING, PaymentStatus.FAILED, PaymentStatus.CANCELLED].includes(order.paymentStatus)) {
       const items = await orderModel.findOrderItems(orderId);
@@ -125,6 +126,10 @@ async function cancelOrder(orderId, meta = {}) {
 
     return updated;
   });
+
+  // Stock may have been restored inside the transaction; flush stale product cache.
+  cache.flush('product:');
+  return updated;
 }
 
 async function getPaymentTimeline(orderId) {

@@ -25,6 +25,10 @@ const env = {
   maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB, 10) || 5,
 
   serverUrl: process.env.SERVER_URL || `http://localhost:${process.env.PORT || 4000}`,
+
+  // Set BOOTSTRAP_ENABLED=true only for the initial admin account creation.
+  // In production this defaults to false so the endpoint is not reachable.
+  bootstrapEnabled: process.env.BOOTSTRAP_ENABLED === 'true',
 };
 
 // Validate required vars in production

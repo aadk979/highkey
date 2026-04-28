@@ -103,7 +103,7 @@ async function login({ email, password }, meta = {}) {
   const refreshToken = signRefreshToken(tokenPayload);
 
   // Hash refresh token and store session
-  const refreshTokenHash = await bcrypt.hash(refreshToken, 4);
+  const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
   const expiresAt = new Date(Date.now() + parseRefreshTtlToMs(env.jwtRefreshTtl));
 
   const session = await sessionModel.create({
@@ -185,7 +185,7 @@ async function refresh({ refreshToken, sessionId }, meta = {}) {
     const newAccessToken = signAccessToken(tokenPayload);
     const newRefreshToken = signRefreshToken(tokenPayload);
 
-    const newRefreshTokenHash = await bcrypt.hash(newRefreshToken, 4);
+    const newRefreshTokenHash = await bcrypt.hash(newRefreshToken, 10);
     const expiresAt = new Date(Date.now() + parseRefreshTtlToMs(env.jwtRefreshTtl));
 
     const newSession = await tx.adminSession.create({

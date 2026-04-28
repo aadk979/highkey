@@ -41,9 +41,10 @@ function verifyRefreshToken(token) {
 
 /**
  * Generate a URL-safe public token for order lookup.
+ * Produces `length` hex characters from ceil(length/2) random bytes.
  */
 function generatePublicToken(length = 32) {
-  return randomBytes(length).toString('hex').slice(0, length);
+  return randomBytes(Math.ceil(length / 2)).toString('hex').slice(0, length);
 }
 
 module.exports = {

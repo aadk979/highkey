@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { OrderStatus, PaymentStatus } = require('../constants/enums');
 
 const checkoutSchema = z.object({
   items: z.array(z.object({
@@ -42,4 +43,16 @@ const updateStatusSchema = z.object({
   ]),
 });
 
-module.exports = { checkoutSchema, updateStatusSchema };
+const listOrdersQuerySchema = z.object({
+  status: z.enum(Object.values(OrderStatus)).optional(),
+  paymentStatus: z.enum(Object.values(PaymentStatus)).optional(),
+  email: z.string().max(255).optional(),
+  phone: z.string().max(32).optional(),
+  orderNumber: z.string().regex(/^\d+$/).optional(),
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+  page: z.string().regex(/^\d+$/).optional(),
+  limit: z.string().regex(/^\d+$/).optional(),
+});
+
+module.exports = { checkoutSchema, updateStatusSchema, listOrdersQuerySchema };

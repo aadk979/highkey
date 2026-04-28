@@ -3,6 +3,7 @@ const { writeAuditLog } = require("./audit.service");
 const { BadRequestError, NotFoundError } = require("../utils/errors");
 const { AuditActorType, AuditEntityType } = require("../constants/enums");
 const prisma = require("../config/prisma");
+const cache = require("../utils/cache");
 
 /**
  * Adjust stock by delta (positive = add, negative = remove).
@@ -46,6 +47,7 @@ async function adjustStock(productId, delta, meta = {}) {
     userAgent: meta.userAgent,
   });
 
+  cache.flush('product:');
   return updated;
 }
 
